@@ -1,0 +1,54 @@
+### Pack
+-- phase: READ
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+-- phase: WRITE
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+Files packed   : 5 (deflated 4, stored 1)
+Original total : 5073289 bytes
+Packed entries : 2560187 bytes
+Archive file   : 2562185 bytes
+Saved          : 49%
+  OK   pack file exists and is not empty
+  OK   the pack is meaningfully smaller overall
+### Manifest
+  OK   manifest can be read back from the pack
+  OK   kind is obb
+  OK   package name recorded
+  OK   file count matches
+  OK   every manifest hash matches the original file
+  OK   main.obb (random bytes) was STORED, not squeezed
+  OK   data/text_big.txt (repetitive text) was DEFLATED
+  OK   zip entry main.obb really is STORED
+  OK   zip entry data/text_big.txt really is DEFLATED
+  OK   manifest entry is in the zip
+Zip entries    : 8
+### Verify
+-- phase: CHECK
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+  OK   verify passes ([])
+  OK   verify checked every file
+### Restore
+-- phase: RESTORE
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+  OK   restore reports success (0 failures)
+  OK   every file restored
+  OK   every restored file is SHA-256 identical to the original
+  OK   the empty folder survived the round trip
+
+TEST RESULT: PASS
