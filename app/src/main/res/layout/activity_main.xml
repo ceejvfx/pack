@@ -2572,9 +2572,20 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="ZiiJhayPack 0.1\nPack a game's files into one checked file, share it, and put the files back later — no need to download gigabytes again.\n\nSister app: ZiiJhayHatch opens ZIP files on phones with very little free space."
+                        android:text="ZiiJhayPack 0.3\nPack a game's files into one checked file, share it, and put the files back later — no need to download gigabytes again.\n\nSister app: ZiiJhayHatch opens ZIP files on phones with very little free space."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btnCheckUpdates"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/btn_soft"
+                        android:text="Check for updates"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
 
                     <View
                         android:layout_width="match_parent"

@@ -248,6 +248,17 @@ public class MainActivity extends Activity {
     private UpdateChecker.Entry updateEntry;
     private boolean updateDownloading = false;
 
+    // The announcement popup for a found update: it pops up at
+    // most once per version (the card stays as the reminder), and
+    // never over a running job — updatePopupDeferred remembers
+    // that it is waiting for the job to finish, or the next open.
+    private AlertDialog updateDialog;
+    private boolean updatePopupDeferred = false;
+
+    // True between onStart and onStop: the popup only ever goes
+    // up while the app is actually on screen.
+    private boolean activityStarted = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         prefs = getSharedPreferences(PackJobState.PREFS, MODE_PRIVATE);
@@ -287,8 +298,12 @@ public class MainActivity extends Activity {
         warmSavedJob();
         // The once-a-day update check: background thread, online
         // only, silent either way (see UpdateChecker). The card
-        // refreshes from what the check stored.
-        UpdateChecker.maybeCheck(this, () -> runOnUiThread(this::refreshUpdateCard));
+        // refreshes from what the check stored, and a fresh find
+        // also gets its one popup.
+        UpdateChecker.maybeCheck(this, () -> runOnUiThread(() -> {
+            refreshUpdateCard();
+            maybeShowUpdatePopup();
+        }));
     }
 
     /** Reads the saved job off the UI thread (its JSON can be
@@ -346,12 +361,7 @@ public class MainActivity extends Activity {
             card.setVisibility(View.GONE);
             return;
         }
-        TextView title = findViewById(R.id.tvUpdateTitle);
-        if (e.versionName != null && !e.versionName.trim().isEmpty()) {
-            title.setText("Update found — ZiiJhayPack v" + e.versionName);
-        } else {
-            title.setText("Update found — a newer ZiiJhayPack");
-        }
+        ((TextView) findViewById(R.id.tvUpdateTitle)).setText(updateCardTitle(e));
         boolean hasNews = e.whatsNew != null && !e.whatsNew.trim().isEmpty();
         findViewById(R.id.tvUpdateWhatsNewLabel).setVisibility(
                 hasNews ? View.VISIBLE : View.GONE);
@@ -412,6 +422,182 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** The card's heading for a found update. */
+    private String updateCardTitle(UpdateChecker.Entry e) {
+        if (e.versionName != null && !e.versionName.trim().isEmpty()) {
+            return "Update found — ZiiJhayPack v" + e.versionName;
+        }
+        return "Update found — a newer ZiiJhayPack";
+    }
+
+    // ------------------------------------------------------------------
+    // The update popup (announces a find once; see UpdateChecker)
+    // ------------------------------------------------------------------
+
+    /**
+     * Pops the announcement up if a found update is waiting and
+     * nothing is in the way; returns true when the popup is on
+     * screen afterwards. The popup shows at most once per version
+     * (UpdateChecker remembers), and never over a running job —
+     * then it is deferred, and comes up when the job finishes or
+     * the next time the app opens. Off-screen moments are left
+     * for the next onStart, which tries again.
+     */
+    private boolean maybeShowUpdatePopup() {
+        if (updateDialog != null && updateDialog.isShowing()) return true;
+        UpdateChecker.Entry e = UpdateChecker.pendingUpdate(this);
+        if (e == null) {
+            updatePopupDeferred = false;
+            return false;
+        }
+        if (UpdateChecker.popupShown(this, e.versionCode)) {
+            updatePopupDeferred = false;
+            return false;
+        }
+        if (!activityStarted || isFinishing()) return false;
+        if (PackState.get().status == PackState.Status.RUNNING) {
+            updatePopupDeferred = true;
+            return false;
+        }
+        showUpdatePopup(e);
+        return true;
+    }
+
+    /** Builds and shows the announcement popup for one find. */
+    private void showUpdatePopup(final UpdateChecker.Entry e) {
+        // Marked before it goes up, so nothing can show it twice.
+        UpdateChecker.markPopupShown(this, e.versionCode);
+        updatePopupDeferred = false;
+        updateEntry = e;
+
+        View content = getLayoutInflater().inflate(R.layout.dialog_update, null);
+        boolean hasNews = e.whatsNew != null && !e.whatsNew.trim().isEmpty();
+        content.findViewById(R.id.tvPopupWhatsNewLabel).setVisibility(
+                hasNews ? View.VISIBLE : View.GONE);
+        TextView whats = content.findViewById(R.id.tvPopupWhatsNew);
+        whats.setVisibility(hasNews ? View.VISIBLE : View.GONE);
+        if (hasNews) whats.setText(e.whatsNew);
+
+        String title = e.versionName != null && !e.versionName.trim().isEmpty()
+                ? "ZiiJhayPack v" + e.versionName
+                : "ZiiJhayPack update";
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(content)
+                .setPositiveButton("Update now", null)
+                .setNegativeButton("Later", null)
+                .create();
+        dialog.setOnDismissListener(d -> {
+            if (updateDialog == dialog) updateDialog = null;
+        });
+        blurBehind(dialog);
+        updateDialog = dialog;
+        dialog.show();
+        // The positive button is wired by hand so "Update now"
+        // can keep the popup open while the download runs inside
+        // it; "Later" keeps the dialog's own dismiss.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
+                v -> onPopupUpdateNow(e, dialog, content));
+    }
+
+    /**
+     * The popup's "Update now": the same download → safety check
+     * → installer flow as the card's button, with the progress
+     * shown inside the popup. A failure (including the safety
+     * check's wording, exactly as UpdateChecker reports it) is
+     * shown in the popup and both buttons come back, so the user
+     * can try again or tap Later; the card underneath keeps its
+     * own copy of the progress, as before.
+     */
+    private void onPopupUpdateNow(final UpdateChecker.Entry e, final AlertDialog dialog,
+                                  final View content) {
+        if (updateDownloading) return;
+        if (e.downloadUrl == null || e.downloadUrl.trim().isEmpty()) {
+            // No link of its own: the Hub is where updates live.
+            dialog.dismiss();
+            if (!UpdateChecker.openHub(this)) {
+                toast("Get the update from ZiiJhay Hub");
+            }
+            return;
+        }
+        updateDownloading = true;
+        final Button nowBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        final Button laterBtn = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        nowBtn.setEnabled(false);
+        nowBtn.setText("Downloading…");
+        laterBtn.setEnabled(false);
+        dialog.setCancelable(false);
+        final ProgressBar bar = content.findViewById(R.id.pbPopupDownload);
+        final TextView status = content.findViewById(R.id.tvPopupStatus);
+        bar.setVisibility(View.VISIBLE);
+        bar.setIndeterminate(true);
+        status.setVisibility(View.VISIBLE);
+        status.setText("Downloading…");
+        refreshUpdateCard(); // the card notes a download is running
+        UpdateChecker.downloadAndInstall(this, e, new UpdateChecker.Progress() {
+            @Override
+            public void onProgress(long done, long total) {
+                if (total > 0) {
+                    int pct = (int) Math.min(100, done * 100 / total);
+                    bar.setIndeterminate(false);
+                    bar.setProgress(pct, true);
+                    status.setText("Downloading… " + pct + "%  (" + Friendly.formatBytes(done)
+                            + " of " + Friendly.formatBytes(total) + ")");
+                } else {
+                    bar.setIndeterminate(true);
+                    status.setText("Downloading… " + Friendly.formatBytes(done));
+                }
+            }
+
+            @Override
+            public void onFailed(String message) {
+                finishUpdateDownload();
+                bar.setVisibility(View.GONE);
+                status.setVisibility(View.VISIBLE);
+                status.setText(message);
+                nowBtn.setEnabled(true);
+                nowBtn.setText("Update now");
+                laterBtn.setEnabled(true);
+                dialog.setCancelable(true);
+            }
+
+            @Override
+            public void onInstallLaunched() {
+                dialog.dismiss();
+                finishUpdateDownload();
+            }
+        });
+    }
+
+    /**
+     * Settings → "Check for updates": a check right now, the
+     * daily limit aside. An update found gets the popup (or, when
+     * the popup already had its one showing or a job is running,
+     * a plain note — the card holds the update either way);
+     * anything else is answered in plain words too.
+     */
+    private void onCheckUpdatesTapped() {
+        final Button btn = findViewById(R.id.btnCheckUpdates);
+        btn.setEnabled(false);
+        btn.setText("Checking…");
+        UpdateChecker.checkNow(this, result -> {
+            btn.setEnabled(true);
+            btn.setText("Check for updates");
+            if (result == UpdateChecker.RESULT_FOUND) {
+                refreshUpdateCard();
+                if (!maybeShowUpdatePopup()) {
+                    UpdateChecker.Entry e = UpdateChecker.pendingUpdate(this);
+                    if (e != null) toast(updateCardTitle(e));
+                }
+            } else if (result == UpdateChecker.RESULT_UP_TO_DATE) {
+                refreshUpdateCard();
+                toast("You have the latest version.");
+            } else {
+                toast("Could not check for updates. Check your connection and try again.");
+            }
+        });
+    }
+
     /** Puts the update card back to its resting state after a
      *  download ends, one way or the other. */
     private void finishUpdateDownload() {
@@ -428,6 +614,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        activityStarted = true;
         setMascotsLifecyclePaused(false);
         PackState.get().addListener(stateListener);
         refreshFromState();
@@ -438,10 +625,15 @@ public class MainActivity extends Activity {
         if ((s == PackState.Status.DONE || s == PackState.Status.FAILED) && !progressOpen) {
             showProgress();
         }
+        // An update found earlier (and not yet announced) gets
+        // its popup on open — unless a job is running, which
+        // defers it to the job's end.
+        maybeShowUpdatePopup();
     }
 
     @Override
     protected void onStop() {
+        activityStarted = false;
         PackState.get().removeListener(stateListener);
         setMascotsLifecyclePaused(true);
         super.onStop();
@@ -3521,6 +3713,7 @@ public class MainActivity extends Activity {
             launchTreePicker(null);
         });
         findViewById(R.id.btnBattery).setOnClickListener(v -> openBatterySettings());
+        findViewById(R.id.btnCheckUpdates).setOnClickListener(v -> onCheckUpdatesTapped());
     }
 
     private void setAppearance(int appearance) {
@@ -3799,6 +3992,11 @@ public class MainActivity extends Activity {
 
     private void refreshFromState() {
         PackState st = PackState.get();
+        // An update popup that waited out a running job gets its
+        // moment as soon as no job is running anymore.
+        if (st.status != PackState.Status.RUNNING && updatePopupDeferred) {
+            maybeShowUpdatePopup();
+        }
         // Job bar.
         boolean jobActive = st.status == PackState.Status.RUNNING;
         setJobBar(jobActive && !progressOpen);

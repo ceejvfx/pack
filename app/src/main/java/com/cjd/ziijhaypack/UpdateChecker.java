@@ -51,8 +51,11 @@ import java.util.Map;
  *
  * State lives in the app's shared preferences (PackJobState.PREFS):
  * when the last check ran, the newest version found (kept so the
- * card can come back without re-reading the catalogue), and the
- * version the user skipped. All network and disk work happens on
+ * card can come back without re-reading the catalogue), the
+ * version the user skipped, and the version the announcement
+ * popup has already been shown for — the popup appears at most
+ * once per version, while the card stays until the update is
+ * installed or skipped. All network and disk work happens on
  * this class's own background threads; the screens only ever read
  * the small preference values (see {@link #pendingUpdate}).
  */
@@ -73,6 +76,7 @@ public final class UpdateChecker {
 
     private static final String KEY_LAST_CHECK = "update_last_check_ms";
     private static final String KEY_SKIPPED_CODE = "update_skipped_code";
+    private static final String KEY_POPUP_SHOWN_CODE = "update_popup_shown_code";
     private static final String KEY_FOUND_CODE = "update_found_code";
     private static final String KEY_FOUND_NAME = "update_found_name";
     private static final String KEY_FOUND_WHATS_NEW = "update_found_whats_new";
@@ -111,6 +115,17 @@ public final class UpdateChecker {
         void onInstallLaunched();
     }
 
+    /** The outcome of one check, for the manual "Check for
+     *  updates" in Settings — the automatic check ignores it. */
+    public static final int RESULT_FOUND = 0;
+    public static final int RESULT_UP_TO_DATE = 1;
+    public static final int RESULT_FAILED = 2;
+
+    /** A manual check's outcome, delivered on the main thread. */
+    public interface CheckCallback {
+        void onResult(int result);
+    }
+
     // ------------------------------------------------------------------
     // The once-a-day check
     // ------------------------------------------------------------------
@@ -125,7 +140,7 @@ public final class UpdateChecker {
         final Context app = ctx.getApplicationContext();
         Thread t = new Thread(() -> {
             try {
-                checkOnce(app);
+                checkOnce(app, false);
             } catch (Exception ignored) {
                 // A failed check is indistinguishable from "no
                 // update" to the user, on purpose.
@@ -136,19 +151,51 @@ public final class UpdateChecker {
         t.start();
     }
 
-    private static void checkOnce(Context ctx) {
+    /**
+     * A check right now, the once-a-day limit aside — Settings'
+     * "Check for updates". Unlike the automatic check, this one
+     * reports its outcome (see the RESULT_ constants) on the main
+     * thread: an update found, already up to date, or the check
+     * could not be made (offline, or the catalogue unreadable).
+     */
+    public static void checkNow(final Context ctx, final CheckCallback callback) {
+        final Context app = ctx.getApplicationContext();
+        Thread t = new Thread(() -> {
+            int result;
+            try {
+                result = checkOnce(app, true);
+            } catch (Exception ignored) {
+                result = RESULT_FAILED;
+            }
+            final int outcome = result;
+            if (callback != null) MAIN.post(() -> callback.onResult(outcome));
+        }, "pack-update-check-now");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /**
+     * One catalogue read and comparison. {@code force} skips the
+     * once-a-day limit (the manual check). Returns what the check
+     * established; the automatic caller ignores it, so a failure
+     * there stays silent exactly as before. The day's stamp is
+     * set only when a read was actually attempted (online).
+     */
+    private static int checkOnce(Context ctx, boolean force) {
         SharedPreferences prefs =
                 ctx.getSharedPreferences(PackJobState.PREFS, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
         installedCode = installedVersionCode(ctx);
-        if (now - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) return;
-        if (!online(ctx)) return; // offline: no attempt, no stamp
+        if (!force && now - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) {
+            return RESULT_UP_TO_DATE; // too soon; nothing new learned
+        }
+        if (!online(ctx)) return RESULT_FAILED; // offline: no attempt, no stamp
         prefs.edit().putLong(KEY_LAST_CHECK, now).apply();
 
         String body = fetch(CATALOGUE_URL);
-        if (body == null) return;
+        if (body == null) return RESULT_FAILED;
         Entry found = entryFor(body, ctx.getPackageName());
-        if (found == null) return;
+        if (found == null) return RESULT_FAILED;
         SharedPreferences.Editor e = prefs.edit();
         if (found.versionCode > installedCode) {
             e.putLong(KEY_FOUND_CODE, found.versionCode);
@@ -168,6 +215,10 @@ public final class UpdateChecker {
             e.remove(KEY_FOUND_SHA256);
         }
         e.apply();
+        // A version the user skipped counts as "nothing to
+        // announce": pendingUpdate applies the skip, so a skipped
+        // find reports as up to date.
+        return pendingUpdate(ctx) != null ? RESULT_FOUND : RESULT_UP_TO_DATE;
     }
 
     /**
@@ -197,6 +248,26 @@ public final class UpdateChecker {
     public static void skip(Context ctx, long versionCode) {
         ctx.getSharedPreferences(PackJobState.PREFS, Context.MODE_PRIVATE)
                 .edit().putLong(KEY_SKIPPED_CODE, versionCode).apply();
+    }
+
+    /**
+     * Whether the announcement popup has already had its one
+     * showing for a version: it pops up at most once per version
+     * code (the card remains as the quiet reminder afterwards).
+     * Preference reads only — safe on the UI thread.
+     */
+    public static boolean popupShown(Context ctx, long versionCode) {
+        return ctx.getSharedPreferences(PackJobState.PREFS, Context.MODE_PRIVATE)
+                .getLong(KEY_POPUP_SHOWN_CODE, 0) >= versionCode;
+    }
+
+    /** Remembers that the popup was shown for a version. */
+    public static void markPopupShown(Context ctx, long versionCode) {
+        SharedPreferences prefs =
+                ctx.getSharedPreferences(PackJobState.PREFS, Context.MODE_PRIVATE);
+        if (versionCode > prefs.getLong(KEY_POPUP_SHOWN_CODE, 0)) {
+            prefs.edit().putLong(KEY_POPUP_SHOWN_CODE, versionCode).apply();
+        }
     }
 
     // ------------------------------------------------------------------

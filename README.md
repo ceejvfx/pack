@@ -17,9 +17,9 @@ mascot (Bo the box), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.2 (prototype)
+- Version: 0.3 (prototype)
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- **APK size: 248,310 bytes (about 243 KB)** — plain Android
+- **APK size: 252,480 bytes (about 247 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
   closest open stand-in for Apple's SF Pro, which cannot legally
   be bundled in an Android app; see `LICENSE-Inter.txt`), plus
@@ -435,9 +435,21 @@ yet, or the catalogue may be malformed) is swallowed silently —
 no error ever reaches the user, and the day's stamp is only set
 when a read was actually attempted.
 
-When the catalogue offers a higher version code, a card appears
-at the top of the Pack tab: **"Update found — ZiiJhayPack
-v\<version\>"**, the entry's what's-new text, and two choices:
+When the catalogue offers a higher version code, the find is
+announced twice over. First, a **popup** appears inside the
+app: its title is the app name and the new version, its body is
+the entry's what's-new text, and it offers **Update now** and
+**Later**. The popup appears at most **once per version** (the
+showing is remembered); "Later" simply dismisses it — nothing
+is lost, because the second announcement stays behind: a card
+at the top of the Pack tab, **"Update found — ZiiJhayPack
+v\<version\>"**, the same what's-new text, and two choices. A
+found-but-not-yet-announced update also gets its popup the
+next time the app opens. If a pack, restore or extract job is
+running, the popup never interrupts it: it waits, and appears
+when the job finishes or on the next open instead.
+
+The card's two choices:
 
 - **Download and install** — the APK is downloaded into the
   app's cache with progress shown on the card, then handed to
@@ -460,6 +472,25 @@ v\<version\>"**, the entry's what's-new text, and two choices:
   A found update the user neither installs nor skips simply
   stays on the card (it is kept in preferences, so showing it
   again costs no network).
+
+The popup's **Update now** is the card's download flow with the
+progress shown inside the popup instead: the APK downloads, the
+SHA-256 fingerprint is checked when the catalogue carries one
+(a mismatch deletes the file, never installs it, and the popup
+shows the same plain safety-check wording), and the file is
+handed to the system installer. A failed download is reported
+in the popup and both buttons come back, so the user can try
+again or leave it for later.
+
+There is also a manual check: Settings → About carries a
+**Check for updates** button that runs a check immediately,
+the once-a-day limit aside, and answers plainly — the popup
+when an update is found (or a short note when the popup
+already had its showing, or a job is running), **"You have
+the latest version."** when there is nothing newer, and a
+plain could-not-check message when the phone is offline or
+the catalogue cannot be read. The automatic check stays as
+quiet as ever; only the manual one reports a failure.
 
 Two permissions exist only for this: `INTERNET` (the catalogue
 read and the APK download — nothing else in the app uses the
