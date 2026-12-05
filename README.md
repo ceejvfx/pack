@@ -1,5 +1,3 @@
-<img src="logo/ziijhaypack-icon-primary.svg" alt="ZiiJhayPack icon" width="110">
-
 # ZiiJhayPack
 
 An original, lightweight Android app that packs a game's files into
@@ -19,7 +17,7 @@ mascot (Bo the box), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.1 (prototype)
+- Version: 0.2 (prototype)
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 - **APK size: 248,310 bytes (about 243 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
@@ -449,6 +447,14 @@ v\<version\>"**, the entry's what's-new text, and two choices:
   catalogue entry carries no download link, the button instead
   opens the ZiiJhay Hub app — or says "Get the update from
   ZiiJhay Hub" when the Hub is not installed.
+  When the catalogue entry also carries the update APK's
+  SHA-256 fingerprint (the optional `sha256` field), the
+  downloaded file is checked against it before anything is
+  installed: a file that does not match is deleted on the
+  spot, never handed to the installer, and the card says
+  plainly "The downloaded file did not pass its safety check,
+  so it was not installed. Please try again." An entry
+  without the fingerprint downloads exactly as before.
 - **Skip for now** — that version never prompts again; it is
   remembered, and only a *higher* version brings the card back.
   A found update the user neither installs nor skips simply

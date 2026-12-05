@@ -16,10 +16,12 @@ import android.provider.Settings;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Map;
 
@@ -33,6 +35,12 @@ import java.util.Map;
  * to the system installer — the user still confirms there), and
  * "Skip for now", which silences that one version for good; the
  * next version prompts again.
+ *
+ * When the catalogue entry carries the update APK's SHA-256
+ * fingerprint, the downloaded file is checked against it before
+ * anything is installed: a file that does not match is deleted
+ * and never handed to the installer. An entry without the
+ * fingerprint downloads exactly as before.
  *
  * Everything here is deliberately quiet: offline means no check
  * is even attempted, and any failure — no server, a broken
@@ -70,6 +78,7 @@ public final class UpdateChecker {
     private static final String KEY_FOUND_WHATS_NEW = "update_found_whats_new";
     private static final String KEY_FOUND_URL = "update_found_url";
     private static final String KEY_FOUND_SIZE = "update_found_size";
+    private static final String KEY_FOUND_SHA256 = "update_found_sha256";
 
     /** The installed version code, learned on the check thread so
      *  the screens never ask the package manager on the UI thread.
@@ -88,6 +97,9 @@ public final class UpdateChecker {
         public String whatsNew = "";
         public String downloadUrl = "";
         public long apkSizeBytes;
+        /** The update APK's SHA-256 fingerprint, when the
+         *  catalogue carries one; empty when it does not. */
+        public String sha256 = "";
     }
 
     /** Download progress, always delivered on the main thread. */
@@ -144,6 +156,7 @@ public final class UpdateChecker {
             e.putString(KEY_FOUND_WHATS_NEW, found.whatsNew);
             e.putString(KEY_FOUND_URL, found.downloadUrl);
             e.putLong(KEY_FOUND_SIZE, found.apkSizeBytes);
+            e.putString(KEY_FOUND_SHA256, found.sha256);
         } else {
             // The catalogue no longer offers anything newer (the
             // update was installed, most likely): forget the find.
@@ -152,6 +165,7 @@ public final class UpdateChecker {
             e.remove(KEY_FOUND_WHATS_NEW);
             e.remove(KEY_FOUND_URL);
             e.remove(KEY_FOUND_SIZE);
+            e.remove(KEY_FOUND_SHA256);
         }
         e.apply();
     }
@@ -175,6 +189,7 @@ public final class UpdateChecker {
         e.whatsNew = prefs.getString(KEY_FOUND_WHATS_NEW, "");
         e.downloadUrl = prefs.getString(KEY_FOUND_URL, "");
         e.apkSizeBytes = prefs.getLong(KEY_FOUND_SIZE, 0);
+        e.sha256 = prefs.getString(KEY_FOUND_SHA256, "");
         return e;
     }
 
@@ -227,9 +242,19 @@ public final class UpdateChecker {
                         }
                     }
                     if (part.isFile() && part.length() > 0) {
-                        if (target.exists()) target.delete();
-                        ok = part.renameTo(target);
-                        if (!ok) fail = "The downloaded file could not be saved.";
+                        String wanted = entry.sha256 == null ? "" : entry.sha256.trim();
+                        if (!wanted.isEmpty() && !wanted.equalsIgnoreCase(sha256Of(part))) {
+                            // The file that arrived is not the file
+                            // the catalogue promised: delete it and
+                            // never let it near the installer.
+                            part.delete();
+                            fail = "The downloaded file did not pass its safety check, "
+                                    + "so it was not installed. Please try again.";
+                        } else {
+                            if (target.exists()) target.delete();
+                            ok = part.renameTo(target);
+                            if (!ok) fail = "The downloaded file could not be saved.";
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -322,6 +347,29 @@ public final class UpdateChecker {
         }
     }
 
+    /** The SHA-256 fingerprint of a file, as lower-case hex;
+     *  empty when the file cannot be read — which, when the
+     *  catalogue promised a fingerprint, simply means the
+     *  download fails its safety check and is not installed. */
+    private static String sha256Of(File file) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream in = new FileInputStream(file)) {
+                byte[] buf = new byte[32768];
+                int n;
+                while ((n = in.read(buf)) != -1) digest.update(buf, 0, n);
+            }
+            StringBuilder sb = new StringBuilder(64);
+            for (byte b : digest.digest()) {
+                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(b & 0xF, 16));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /** GETs a small text file; null on any failure at all. */
     private static String fetch(String url) {
         HttpURLConnection conn = null;
@@ -351,7 +399,8 @@ public final class UpdateChecker {
     /** Finds one app's entry in a catalogue body (the Hub's JSON
      *  shape: an "apps" array whose items carry "package",
      *  "versionCode", "versionName", "whatsNew", "downloadUrl"
-     *  and "apkSizeBytes"). Null when the app is not listed or
+     *  and "apkSizeBytes", plus an optional "sha256" — the update
+     *  APK's fingerprint). Null when the app is not listed or
      *  the body is not a catalogue. */
     private static Entry entryFor(String body, String packageName) {
         Object root = MiniJson.parse(body);
@@ -369,6 +418,7 @@ public final class UpdateChecker {
             e.whatsNew = MiniJson.asString(app.get("whatsNew"), "");
             e.downloadUrl = MiniJson.asString(app.get("downloadUrl"), "");
             e.apkSizeBytes = MiniJson.asLong(app.get("apkSizeBytes"), 0);
+            e.sha256 = MiniJson.asString(app.get("sha256"), "");
             return e;
         }
         return null;
