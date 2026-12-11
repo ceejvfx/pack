@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The update announcement popup's body (see UpdateChecker):
+     the what's-new text, then the download progress while
+     "Update now" runs. The dialog itself carries the title
+     (app name + new version) and the two buttons. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="24dp"
+    android:paddingRight="24dp"
+    android:paddingTop="6dp">
+
+    <TextView
+        android:id="@+id/tvPopupWhatsNewLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="What's new"
+        android:textColor="?attr/appInk"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvPopupWhatsNew"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="?attr/appInkSoft"
+        android:textSize="14sp" />
+
+    <ProgressBar
+        android:id="@+id/pbPopupDownload"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="10dp"
+        android:layout_marginTop="14dp"
+        android:max="100"
+        android:progressDrawable="@drawable/progress_bg"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvPopupStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="?attr/appInkSoft"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

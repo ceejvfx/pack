@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets the built-in folder browser walk the phone's folders.
+         Only used after the user agrees on the explanation screen;
+         the folder-grant flow keeps working without it. Note: even
+         with this access, Android 11+ still guards other apps'
+         Android/data folders — those are reached through the guided
+         folder grants instead. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <!-- Lets the game chooser list the phone's installed games
+         (name + icon), so the user picks a game instead of hunting
+         through raw folders. Android 11+ hides most apps from an
+         app without this. Note for any future store release: like
+         All Files Access, this permission needs a policy
+         declaration on Google Play; it is unproblematic for direct
+         APK distribution. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Lets the update check (see UpdateChecker) read the shared
+         ZiiJhay catalogue and, when the user taps "Download and
+         install" on the update card, download the newer
+         ZiiJhayPack. Nothing is downloaded in the background
+         beyond the once-a-day catalogue read, and only while the
+         phone is online. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets the app hand a downloaded update file to the system
+         installer. The user still confirms every install on the
+         installer's own screen. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="ZiiJhayPack"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ZiiJhayPack.Light">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".PackService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Serves a downloaded update file to the system
+             installer. A tiny stand-in for a library FileProvider,
+             written with plain framework classes. Not exported;
+             the installer gets a per-file read grant with each
+             install intent. -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="${applicationId}.apkprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- Shizuku: delivers Shizuku's binder to this app, so the
+             Shizuku access mode (PrivShizukuService, run by Shizuku
+             as a user service in its shell process) can be reached.
+             The Shizuku app itself is NOT bundled — the user
+             installs it separately, and the in-app guide explains
+             how. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <meta-data
+            android:name="moe.shizuku.client.V3_SUPPORT"
+            android:value="true" />
+
+    </application>
+</manifest>

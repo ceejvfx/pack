@@ -1,0 +1,70 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing passwords live only in signing/keystore-info.txt
+// (gitignored, never in this file), with STORE_PASSWORD /
+// KEY_PASSWORD environment variables as a fallback.
+def keyInfoFile = file('../signing/keystore-info.txt')
+def keyInfo = keyInfoFile.exists() ? keyInfoFile.text : ''
+def storePwMatcher = (keyInfo =~ /Store password\s*:\s*(\S+)/)
+def keyPwMatcher = (keyInfo =~ /Key password\s*:\s*(\S+)/)
+def storePw = storePwMatcher.find() ? storePwMatcher.group(1) : System.getenv('STORE_PASSWORD')
+def keyPw = keyPwMatcher.find() ? keyPwMatcher.group(1) : System.getenv('KEY_PASSWORD')
+
+android {
+    namespace 'com.cjd.ziijhaypack'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.cjd.ziijhaypack'
+        minSdk 26
+        targetSdk 34
+        versionCode 5
+        versionName '0.5'
+    }
+
+    // ZiiJhayPack has its OWN signing key, different from
+    // ZiiJhayHatch's, so the two apps are fully separate and can be
+    // installed side by side. See signing/keystore-info.txt — that
+    // key must be kept; every future update depends on it.
+    signingConfigs {
+        ziijhaypack {
+            storeFile file('../signing/ziijhaypack.keystore')
+            storePassword storePw
+            keyAlias 'ziijhaypack'
+            keyPassword keyPw
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.ziijhaypack
+        }
+        release {
+            signingConfig signingConfigs.ziijhaypack
+            minifyEnabled false
+        }
+    }
+
+    buildFeatures {
+        aidl true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    // Shizuku: the one approved third-party dependency, for the
+    // Shizuku access mode (game folders on newer Android). The
+    // Shizuku app itself is installed by the user, never bundled.
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

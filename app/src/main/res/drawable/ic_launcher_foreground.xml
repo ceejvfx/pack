@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bo the box mascot, lid pressed shut, with a bold down arrow on
+     the front: everything packed in tight. Sister icon to
+     ZiiJhayHatch's Bo-with-a-Z. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- lid, closed flat -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,26 L78,26 A6,6 0 0 1 84,32 L84,33 A6,6 0 0 1 78,39 L30,39 A6,6 0 0 1 24,33 L24,32 A6,6 0 0 1 30,26 Z" />
+
+    <!-- box body -->
+    <path
+        android:fillColor="#E3F0FF"
+        android:pathData="M37,42 L71,42 A10,10 0 0 1 81,52 L81,74 A10,10 0 0 1 71,84 L37,84 A10,10 0 0 1 27,74 L27,52 A10,10 0 0 1 37,42 Z" />
+
+    <!-- down arrow on the box front: packing in -->
+    <path
+        android:fillColor="#007AFF"
+        android:pathData="M50,50 h8 v12 h5.5 L54,73.5 L44.5,62 H50 Z" />
+
+    <!-- eyes, happily squeezed shut -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1C1C1E"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M38,47 q3.5,-3.5 7,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1C1C1E"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M63,47 q3.5,-3.5 7,0" />
+</vector>
