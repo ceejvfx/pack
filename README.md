@@ -13,7 +13,7 @@ where normal extractors cannot write.
 
 It is the sister app of **Hatch by CJVFX** (which opens ZIP files on
 phones with very little free space). Same design family, same
-mascot, two separate small apps so each stays light
+mascot (Bo the box), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
