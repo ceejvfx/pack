@@ -17,9 +17,9 @@ mascot (the CJVFX mini mascot), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.8
+- Version: 0.9
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- **APK size: 524,199 bytes (about 512 KB)** — plain Android
+- **APK size: 532,391 bytes (about 519 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
   closest open stand-in for Apple's SF Pro, which cannot legally
   be bundled in an Android app; see `LICENSE-Inter.txt`), plus
@@ -27,6 +27,30 @@ and you only install what you need.
   (dev.rikka.shizuku 13.1.5, MIT), which powers the Shizuku
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
+
+## What's new in 0.9
+
+- **Dark mode, accent colors, feel.** Light / Dark / Automatic
+  appearance, five accent colors (Blue, Violet, Teal, Orange,
+  Rose) that work in both, vibration feedback on taps and when a
+  job finishes, and an animations toggle. All in Settings.
+- **Share to Pack.** Share a pack or ZIP to Pack by CJVFX from
+  Files, Drive or a chat app, then restore it, check it, or
+  extract it. Opening a ZIP with Pack works the same way.
+- **Quick Settings tile.** Add the Pack tile and one tap opens
+  the Restore tab, ready to restore or check.
+- **Back up a pack to your Drive.** From Settings, save a copy
+  through your own Google Drive (or any app you pick) or share a
+  pack onward. Pack has no cloud of its own, no account, and
+  never uploads anything by itself — the app you pick does any
+  uploading, when you are online.
+- **What's new + crash report.** A one-time what's-new card per
+  version (reopen it in Settings), and if the app ever crashes
+  the report is saved on the phone so you can copy it from
+  Settings. Nothing is sent anywhere by itself.
+- **Works offline — online just makes it better.** Packing,
+  restoring and checking never need internet; only update checks
+  and uploads in your own apps do. No widgets.
 
 ## What's new in 0.8
 

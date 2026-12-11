@@ -32,8 +32,15 @@ final class UiAnim {
     private UiAnim() {
     }
 
+    /** Settings toggle (on by default); system reduced-motion still wins. */
+    private static volatile boolean userEnabled = true;
+
+    static void setUserEnabled(boolean enabled) {
+        userEnabled = enabled;
+    }
+
     static boolean on() {
-        return ValueAnimator.areAnimatorsEnabled();
+        return userEnabled && ValueAnimator.areAnimatorsEnabled();
     }
 
     private static int dp(View v, int value) {

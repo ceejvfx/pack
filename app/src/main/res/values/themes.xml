@@ -58,4 +58,23 @@
         <item name="appSegSelected">#636366</item>
     </style>
 
+    <!-- Accent themes (Settings): overlays applied on top of the
+         light/dark base, so every accent works in both. -->
+    <style name="PackAccent_Violet">
+        <item name="appAccent">#7D4AFF</item>
+        <item name="appAccentSoft">#1A7D4AFF</item>
+    </style>
+    <style name="PackAccent_Teal">
+        <item name="appAccent">#00897B</item>
+        <item name="appAccentSoft">#1A00897B</item>
+    </style>
+    <style name="PackAccent_Orange">
+        <item name="appAccent">#E65100</item>
+        <item name="appAccentSoft">#1AE65100</item>
+    </style>
+    <style name="PackAccent_Rose">
+        <item name="appAccent">#D81B60</item>
+        <item name="appAccentSoft">#1AD81B60</item>
+    </style>
+
 </resources>

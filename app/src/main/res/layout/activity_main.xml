@@ -2271,6 +2271,172 @@
                     </LinearLayout>
                 </LinearLayout>
 
+
+                <!-- Accent themes + feel -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/card_bg"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Accent color"
+                        android:textColor="?attr/appInk"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Works with Light, Dark and Automatic."
+                        android:textColor="?attr/appInkSoft"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/seg_track"
+                        android:orientation="horizontal"
+                        android:padding="3dp">
+                        <TextView
+                            android:id="@+id/segAccentBlue"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Blue"
+                            android:textColor="?attr/appInk"
+                            android:textSize="13sp" />
+                        <TextView
+                            android:id="@+id/segAccentViolet"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Violet"
+                            android:textColor="?attr/appInk"
+                            android:textSize="13sp" />
+                        <TextView
+                            android:id="@+id/segAccentTeal"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Teal"
+                            android:textColor="?attr/appInk"
+                            android:textSize="13sp" />
+                        <TextView
+                            android:id="@+id/segAccentOrange"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Orange"
+                            android:textColor="?attr/appInk"
+                            android:textSize="13sp" />
+                        <TextView
+                            android:id="@+id/segAccentRose"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Rose"
+                            android:textColor="?attr/appInk"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Vibration feedback"
+                                android:textColor="?attr/appInk"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="A small buzz on taps, and when a job finishes."
+                                android:textColor="?attr/appInkSoft"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <Switch
+                            android:id="@+id/switchHaptics"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:showText="false"
+                            android:thumb="@drawable/switch_thumb"
+                            android:track="@drawable/switch_track" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Animations"
+                                android:textColor="?attr/appInk"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Smooth slides and fades. Turn off for a plainer, faster feel."
+                                android:textColor="?attr/appInkSoft"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <Switch
+                            android:id="@+id/switchAnimations"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:showText="false"
+                            android:thumb="@drawable/switch_thumb"
+                            android:track="@drawable/switch_track" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- Game folder access -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -2550,6 +2716,65 @@
                         android:textSize="15sp" />
                 </LinearLayout>
 
+
+                <!-- Cloud backup through the user's own apps -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/card_bg"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Back up a pack to your Drive"
+                        android:textColor="?attr/appInk"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Pack by CJVFX has no cloud of its own and never uploads anything by itself. Save a copy through your own Google Drive (or any app you pick), or share a pack to another app. The upload happens in that app and needs internet there. Works offline — online just makes it better."
+                        android:textColor="?attr/appInkSoft"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btnCloudSaveCopy"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/btn_soft"
+                        android:text="Save a copy to Drive or another app…"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btnCloudShare"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/btn_soft"
+                        android:text="Share a pack to another app…"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tvCloudStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="?attr/appInkSoft"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
                 <!-- About -->
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -2587,6 +2812,37 @@
                         android:textAllCaps="false"
                         android:textColor="?attr/appInk"
                         android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btnWhatsNew"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/btn_soft"
+                        android:text="What's new in this version"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btnCopyCrash"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/btn_soft"
+                        android:text="Copy crash report"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Works offline — online just makes it better. Packing, restoring and checking never need internet; only update checks and uploads in your own apps do."
+                        android:textColor="?attr/appInkSoft"
+                        android:textSize="13sp" />
 
                     <View
                         android:layout_width="match_parent"

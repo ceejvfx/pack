@@ -3,6 +3,9 @@ package com.cjd.ziijhaypack;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -45,6 +48,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.channels.SeekableByteChannel;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -75,6 +79,9 @@ import rikka.shizuku.Shizuku;
 public class MainActivity extends Activity {
 
     private static final String KEY_APPEARANCE = "appearance";
+    private static final String KEY_ACCENT = "accent";
+    private static final String KEY_ANIMATIONS = "animations";
+    private static final String KEY_WHATS_NEW_SEEN = "whats_new_seen";
     private static final String KEY_GRANT_OBB = "grant_obb";
     private static final String KEY_GRANT_DATA = "grant_data";
     private static final String KEY_DEST_KIND = "dest_kind";
@@ -86,6 +93,9 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_PACK = 44;
     private static final int REQ_PICK_ZIP = 45;
     private static final int REQ_SHIZUKU_PERM = 913;
+    private static final int REQ_CLOUD_PICK = 46;
+    private static final int REQ_CLOUD_CREATE = 47;
+    private static final int REQ_CLOUD_SHARE_PICK = 48;
 
     // What the access screen is choosing a way in for.
     private static final int ACCESS_FOR_PACK = 0;
@@ -260,9 +270,19 @@ public class MainActivity extends Activity {
     // up while the app is actually on screen.
     private boolean activityStarted = false;
 
+    // A pack/ZIP shared in from another app, or the QS tile, chose
+    // the opening tab: the saved-job warm-up must not override it.
+    private boolean openingIntentHandled = false;
+    private boolean refreshingSettings = false;
+    // Cloud backup through the user's own apps (SAF/share only).
+    private Uri cloudSourceUri;
+    private String cloudSourceName = "";
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         prefs = getSharedPreferences(PackJobState.PREFS, MODE_PRIVATE);
+        CrashReport.install(this);
+        UiAnim.setUserEnabled(prefs.getBoolean(KEY_ANIMATIONS, true));
         applyThemeChoice();
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
@@ -294,6 +314,9 @@ public class MainActivity extends Activity {
         wireScrollPause();
 
         selectTab(TAB_PACK);
+        if (savedInstanceState == null) {
+            handleOpeningIntent(getIntent());
+        }
         refreshResumeCards();
         refreshSettings();
         warmSavedJob();
@@ -305,6 +328,146 @@ public class MainActivity extends Activity {
             refreshUpdateCard();
             maybeShowUpdatePopup();
         }));
+        if (savedInstanceState == null && !openingIntentHandled) {
+            // One quiet moment on first open of a new version, and
+            // a saved crash report if there is one. Neither blocks
+            // anything; both can be reopened from Settings.
+            findViewById(android.R.id.content).post(() -> {
+                if (!maybeShowCrashReport()) maybeShowWhatsNew();
+            });
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleOpeningIntent(intent);
+    }
+
+    /** QS tile tab choice, or a pack/ZIP shared/opened into the app. */
+    private void handleOpeningIntent(Intent intent) {
+        if (intent == null) return;
+        int tab = intent.getIntExtra(PackTileService.EXTRA_OPEN_TAB, -1);
+        if (tab == TAB_RESTORE) {
+            openingIntentHandled = true;
+            selectTab(TAB_RESTORE);
+            setIntent(new Intent());
+            return;
+        }
+        Uri uri = null;
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        } else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            uri = intent.getData();
+        }
+        if (uri == null) return;
+        openingIntentHandled = true;
+        setIntent(new Intent());
+        selectTab(TAB_RESTORE);
+        final Uri shared = uri;
+        String name = displayNameOf(shared);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(name)
+                .setMessage("What should Pack by CJVFX do with this file? "
+                        + "Works offline — nothing is uploaded.")
+                .setItems(new CharSequence[]{"Restore this pack", "Check this pack",
+                        "Extract this ZIP"}, (d, which) -> {
+                    Haptics.tick(findViewById(android.R.id.content));
+                    if (which == 2) {
+                        onZipPicked(shared);
+                    } else {
+                        restoreFlow = which == 1 ? FLOW_VERIFY : FLOW_RESTORE;
+                        onPackPicked(shared);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .create();
+        blurBehind(dialog);
+        dialog.show();
+    }
+
+    // ------------------------------------------------------------------
+    // What's new + crash report (both on-device, both optional)
+    // ------------------------------------------------------------------
+
+    private static final String WHATS_NEW_TEXT =
+            "Dark mode and accent colors (Blue, Violet, Teal, Orange, Rose) "
+            + "in Settings, with vibration feedback and an animations toggle.\n\n"
+            + "Share a pack or ZIP to Pack by CJVFX from Files, Drive or a chat "
+            + "app, then restore it, check it, or extract it.\n\n"
+            + "A Quick Settings tile opens the Restore tab in one tap.\n\n"
+            + "Back up a pack to your own Google Drive from Settings. Pack has "
+            + "no cloud of its own and never uploads by itself.\n\n"
+            + "If the app ever crashes, the report is saved on the phone so you "
+            + "can copy it from Settings.\n\n"
+            + "Works offline — online just makes it better.";
+
+    private int currentVersionCode() {
+        try {
+            return (int) getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void maybeShowWhatsNew() {
+        int code = currentVersionCode();
+        if (code <= 0 || prefs.getInt(KEY_WHATS_NEW_SEEN, 0) >= code) return;
+        prefs.edit().putInt(KEY_WHATS_NEW_SEEN, code).apply();
+        showWhatsNew();
+    }
+
+    private void showWhatsNew() {
+        String version = "";
+        try {
+            version = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("What's new in " + version)
+                .setMessage(WHATS_NEW_TEXT)
+                .setPositiveButton("Nice", null)
+                .create();
+        blurBehind(dialog);
+        dialog.show();
+    }
+
+    private boolean maybeShowCrashReport() {
+        String report = CrashReport.pending(this);
+        if (report == null) return false;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Pack crashed last time")
+                .setMessage("Sorry about that. A crash report was saved on "
+                        + "this phone only. Copy it and send it to the "
+                        + "developer if you like — nothing is sent by itself.")
+                .setPositiveButton("Copy report", (d, w) -> copyCrashReport())
+                .setNeutralButton("Delete report", (d, w) -> {
+                    CrashReport.clear(this);
+                    refreshSettings();
+                })
+                .setNegativeButton("Later", null)
+                .create();
+        blurBehind(dialog);
+        dialog.show();
+        return true;
+    }
+
+    private void copyCrashReport() {
+        String report = CrashReport.pending(this);
+        if (report == null) {
+            toast("There is no crash report saved.");
+            refreshSettings();
+            return;
+        }
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("Pack crash report", report));
+            Haptics.success(findViewById(android.R.id.content));
+            toast("Crash report copied. Paste it wherever you like.");
+        }
     }
 
     /** Reads the saved job off the UI thread (its JSON can be
@@ -326,6 +489,7 @@ public class MainActivity extends Activity {
     }
 
     private void applySavedJobTab() {
+        if (openingIntentHandled) return;
         PackJobState saved = PackJobState.peek();
         if (saved != null) {
             selectTab(saved.mode == PackJobState.MODE_PACK ? TAB_PACK : TAB_RESTORE);
@@ -687,6 +851,30 @@ public class MainActivity extends Activity {
             dark = night == Configuration.UI_MODE_NIGHT_YES;
         }
         setTheme(dark ? R.style.Theme_ZiiJhayPack_Dark : R.style.Theme_ZiiJhayPack_Light);
+        int accent = prefs.getInt(KEY_ACCENT, 0);
+        int overlay = accent == 1 ? R.style.PackAccent_Violet
+                : accent == 2 ? R.style.PackAccent_Teal
+                : accent == 3 ? R.style.PackAccent_Orange
+                : accent == 4 ? R.style.PackAccent_Rose : 0;
+        if (overlay != 0) getTheme().applyStyle(overlay, true);
+    }
+
+    private void setAccent(int accent) {
+        Haptics.tick(findViewById(android.R.id.content));
+        prefs.edit().putInt(KEY_ACCENT, accent).apply();
+        recreate();
+    }
+
+    private void refreshAccentSeg() {
+        int accent = prefs.getInt(KEY_ACCENT, 0);
+        TextView[] segs = {findViewById(R.id.segAccentBlue),
+                findViewById(R.id.segAccentViolet), findViewById(R.id.segAccentTeal),
+                findViewById(R.id.segAccentOrange), findViewById(R.id.segAccentRose)};
+        for (int i = 0; i < segs.length; i++) {
+            boolean selected = i == accent;
+            segs[i].setBackgroundResource(selected ? R.drawable.seg_selected : 0);
+            segs[i].setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+        }
     }
 
     private int colorAttr(int attr) {
@@ -700,10 +888,10 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
 
     private void wireTabs() {
-        findViewById(R.id.tabPack).setOnClickListener(v -> selectTab(TAB_PACK));
-        findViewById(R.id.tabRestore).setOnClickListener(v -> selectTab(TAB_RESTORE));
-        findViewById(R.id.tabHistory).setOnClickListener(v -> selectTab(TAB_HISTORY));
-        findViewById(R.id.tabSettings).setOnClickListener(v -> selectTab(TAB_SETTINGS));
+        findViewById(R.id.tabPack).setOnClickListener(v -> { Haptics.tick(v); selectTab(TAB_PACK); });
+        findViewById(R.id.tabRestore).setOnClickListener(v -> { Haptics.tick(v); selectTab(TAB_RESTORE); });
+        findViewById(R.id.tabHistory).setOnClickListener(v -> { Haptics.tick(v); selectTab(TAB_HISTORY); });
+        findViewById(R.id.tabSettings).setOnClickListener(v -> { Haptics.tick(v); selectTab(TAB_SETTINGS); });
     }
 
     private void wireScrollPause() {
@@ -3786,9 +3974,127 @@ public class MainActivity extends Activity {
         });
         findViewById(R.id.btnBattery).setOnClickListener(v -> openBatterySettings());
         findViewById(R.id.btnCheckUpdates).setOnClickListener(v -> onCheckUpdatesTapped());
+        findViewById(R.id.segAccentBlue).setOnClickListener(v -> setAccent(0));
+        findViewById(R.id.segAccentViolet).setOnClickListener(v -> setAccent(1));
+        findViewById(R.id.segAccentTeal).setOnClickListener(v -> setAccent(2));
+        findViewById(R.id.segAccentOrange).setOnClickListener(v -> setAccent(3));
+        findViewById(R.id.segAccentRose).setOnClickListener(v -> setAccent(4));
+        ((Switch) findViewById(R.id.switchHaptics))
+                .setOnCheckedChangeListener((v, checked) -> {
+                    if (refreshingSettings) return;
+                    prefs.edit().putBoolean(Haptics.KEY, checked).apply();
+                    if (checked) Haptics.tick(v);
+                });
+        ((Switch) findViewById(R.id.switchAnimations))
+                .setOnCheckedChangeListener((v, checked) -> {
+                    if (refreshingSettings) return;
+                    prefs.edit().putBoolean(KEY_ANIMATIONS, checked).apply();
+                    UiAnim.setUserEnabled(checked);
+                    Haptics.tick(v);
+                });
+        findViewById(R.id.btnWhatsNew).setOnClickListener(v -> showWhatsNew());
+        findViewById(R.id.btnCopyCrash).setOnClickListener(v -> copyCrashReport());
+        findViewById(R.id.btnCloudSaveCopy).setOnClickListener(v -> {
+            Haptics.tick(v);
+            launchCloudPick(REQ_CLOUD_PICK);
+        });
+        findViewById(R.id.btnCloudShare).setOnClickListener(v -> {
+            Haptics.tick(v);
+            launchCloudPick(REQ_CLOUD_SHARE_PICK);
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Cloud backup through the user's own apps (SAF / share only).
+    // Pack has no cloud and no account: it hands the file to the
+    // app the user picks (their Drive, etc.), and that app does
+    // any uploading. Fully optional; everything else works offline.
+    // ------------------------------------------------------------------
+
+    private void launchCloudPick(int requestCode) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, requestCode);
+        } catch (Exception e) {
+            toast("No file picker was found on this phone.");
+        }
+    }
+
+    private void onCloudPackPicked(Uri uri) {
+        cloudSourceUri = uri;
+        cloudSourceName = displayNameOf(uri);
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        intent.putExtra(Intent.EXTRA_TITLE, cloudSourceName);
+        try {
+            startActivityForResult(intent, REQ_CLOUD_CREATE);
+        } catch (Exception e) {
+            toast("No app was found to save a copy to.");
+        }
+    }
+
+    private void onCloudSharePicked(Uri uri) {
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("application/zip");
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.putExtra(Intent.EXTRA_SUBJECT, displayNameOf(uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(ClipData.newRawUri(displayNameOf(uri), uri));
+        try {
+            startActivity(Intent.createChooser(send,
+                    "Share this pack to Drive or another app"));
+        } catch (Exception e) {
+            toast("No app was found to share to.");
+        }
+    }
+
+    private void copyPackToCloudTarget(final Uri source, final Uri target,
+                                       final String name) {
+        TextView status = findViewById(R.id.tvCloudStatus);
+        status.setVisibility(View.VISIBLE);
+        status.setText("Copying " + name + "… keep the app open.");
+        executor.execute(() -> {
+            long copied = 0;
+            String error = null;
+            try (InputStream in = getContentResolver().openInputStream(source);
+                 OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
+                if (in == null || out == null) {
+                    throw new IOException("The file could not be opened.");
+                }
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    copied += n;
+                }
+                out.flush();
+            } catch (Exception e) {
+                error = e.getMessage();
+            }
+            final long doneBytes = copied;
+            final String doneError = error;
+            runOnUiThread(() -> {
+                TextView st = findViewById(R.id.tvCloudStatus);
+                if (doneError == null && doneBytes > 0) {
+                    Haptics.success(findViewById(android.R.id.content));
+                    st.setText("Copy saved (" + Friendly.formatBytes(doneBytes)
+                            + "). If you picked Drive, Drive uploads it when "
+                            + "you are online — Pack itself uploaded nothing.");
+                } else {
+                    Haptics.error(findViewById(android.R.id.content));
+                    st.setText("The copy did not finish"
+                            + (doneError != null ? ": " + doneError : ".")
+                            + " Your original pack is untouched.");
+                }
+            });
+        });
     }
 
     private void setAppearance(int appearance) {
+        Haptics.tick(findViewById(android.R.id.content));
         prefs.edit().putInt(KEY_APPEARANCE, appearance).apply();
         refreshSeg();
         recreate();
@@ -3808,6 +4114,15 @@ public class MainActivity extends Activity {
 
     private void refreshSettings() {
         refreshSeg();
+        refreshAccentSeg();
+        refreshingSettings = true;
+        ((Switch) findViewById(R.id.switchHaptics))
+                .setChecked(prefs.getBoolean(Haptics.KEY, true));
+        ((Switch) findViewById(R.id.switchAnimations))
+                .setChecked(prefs.getBoolean(KEY_ANIMATIONS, true));
+        refreshingSettings = false;
+        findViewById(R.id.btnCopyCrash).setVisibility(
+                CrashReport.pending(this) != null ? View.VISIBLE : View.GONE);
         String modeText;
         switch (PrivAccess.mode(this)) {
             case PrivAccess.MODE_ROOT: modeText = "Root"; break;
@@ -4126,6 +4441,7 @@ public class MainActivity extends Activity {
             if (conflict) {
                 if (!st.conflictFile.equals(conflictShownFor)) {
                     conflictShownFor = st.conflictFile;
+                    Haptics.tick(conflictGroup);
                     ((TextView) findViewById(R.id.tvConflictFile)).setText(st.conflictFile);
                     UiAnim.fadeIn(conflictGroup);
                 }
@@ -4152,7 +4468,14 @@ public class MainActivity extends Activity {
             boolean resultWasGone = resultGroup.getVisibility() != View.VISIBLE;
             findViewById(R.id.groupRunning).setVisibility(View.GONE);
             resultGroup.setVisibility(View.VISIBLE);
-            if (resultWasGone) UiAnim.fadeIn(resultGroup);
+            if (resultWasGone) {
+                UiAnim.fadeIn(resultGroup);
+                if (st.status == PackState.Status.DONE) {
+                    Haptics.success(resultGroup);
+                } else {
+                    Haptics.error(resultGroup);
+                }
+            }
             showResult(st, mascot);
         }
     }
@@ -4519,6 +4842,21 @@ public class MainActivity extends Activity {
         }
         if (requestCode == REQ_PICK_ZIP) {
             if (data.getData() != null) onZipPicked(data.getData());
+            return;
+        }
+        if (requestCode == REQ_CLOUD_PICK) {
+            if (data.getData() != null) onCloudPackPicked(data.getData());
+            return;
+        }
+        if (requestCode == REQ_CLOUD_SHARE_PICK) {
+            if (data.getData() != null) onCloudSharePicked(data.getData());
+            return;
+        }
+        if (requestCode == REQ_CLOUD_CREATE) {
+            if (data.getData() != null && cloudSourceUri != null) {
+                copyPackToCloudTarget(cloudSourceUri, data.getData(),
+                        cloudSourceName);
+            }
             return;
         }
         Uri treeUri = data.getData();
