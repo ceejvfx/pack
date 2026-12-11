@@ -297,7 +297,11 @@ public final class UpdateChecker {
             boolean ok = false;
             String fail = "The download did not finish. Check your connection and try again.";
             try {
-                conn = (HttpURLConnection) new URL(entry.downloadUrl).openConnection();
+                URL url = new URL(entry.downloadUrl);
+                if (!"https".equalsIgnoreCase(url.getProtocol())) {
+                    throw new java.io.IOException("Update link is not secure");
+                }
+                conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);
                 int code = conn.getResponseCode();
@@ -312,8 +316,13 @@ public final class UpdateChecker {
                         byte[] buf = new byte[32768];
                         int n;
                         while ((n = in.read(buf)) != -1) {
-                            out.write(buf, 0, n);
                             done += n;
+                            if ((entry.apkSizeBytes > 0 && done > entry.apkSizeBytes)
+                                    || done > 256L * 1024 * 1024) {
+                                throw new java.io.IOException(
+                                        "Update file is larger than promised");
+                            }
+                            out.write(buf, 0, n);
                             final long doneNow = done;
                             final long totalNow = total;
                             MAIN.post(() -> progress.onProgress(doneNow, totalNow));

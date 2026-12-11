@@ -230,8 +230,19 @@ public final class Packer {
         for (SourceFile f : all) if (!f.directory) total++;
         int index = 0;
 
+        java.util.Set<String> seenPaths = new HashSet<>();
         for (SourceFile f : all) {
-            if (!isSafeRelPath(f.relPath)) continue;
+            if (!isSafeRelPath(f.relPath)) {
+                // Never silently leave a file out of a pack that
+                // will be called complete.
+                throw new IOException("A file name cannot be packed safely: "
+                        + f.relPath + ". Please rename it and try again.");
+            }
+            if (!seenPaths.add(f.relPath)) {
+                throw new IOException("Two files would have the same name "
+                        + "in the pack: " + f.relPath
+                        + ". Please rename one and try again.");
+            }
             if (f.directory) {
                 manifest.files.add(new PackManifest.FileRec(f.relPath, true));
                 continue;
@@ -398,8 +409,10 @@ public final class Packer {
                         }
                         bos.write(buf, 0, n);
                     }
-                    return PackManifest.fromJson(
+                    PackManifest manifest = PackManifest.fromJson(
                             new String(bos.toByteArray(), StandardCharsets.UTF_8));
+                    manifest.validate();
+                    return manifest;
                 }
             }
         }
@@ -528,6 +541,7 @@ public final class Packer {
         byte[] buf = new byte[BUF];
         int total = manifest.fileCount();
         int index = 0;
+        java.util.Set<String> seenInArchive = new HashSet<>();
 
         try (ZipInputStream zip = new ZipInputStream(opener.open())) {
             ZipEntry entry;
@@ -559,13 +573,32 @@ public final class Packer {
                 }
                 index++;
                 listener.onFileStart(name, index, total);
+                if (!seenInArchive.add(name)) {
+                    result.failures.add(new FailedFile(name,
+                            "appears twice in the pack"));
+                    drain(zip, buf);
+                    listener.onFileDone(name);
+                    continue;
+                }
                 if (skip.contains(name)) {
                     drain(zip, buf);
                     result.skippedCount++;
                     listener.onFileDone(name);
                     continue;
                 }
-                if (conflictPolicy != CONFLICT_REPLACE && sink.exists(name)) {
+                boolean alreadyThere = false;
+                if (conflictPolicy != CONFLICT_REPLACE) {
+                    try {
+                        alreadyThere = sink.exists(name);
+                    } catch (IOException e) {
+                        result.failures.add(new FailedFile(name,
+                                "could not be checked at the destination"));
+                        drain(zip, buf);
+                        listener.onFileDone(name);
+                        continue;
+                    }
+                }
+                if (alreadyThere) {
                     int decision = conflictPolicy == CONFLICT_SKIP
                             ? CONFLICT_SKIP : listener.onConflict(name);
                     if (decision == CONFLICT_SKIP) {
@@ -604,6 +637,12 @@ public final class Packer {
                     listener.onFileVerified(name);
                 }
                 listener.onFileDone(name);
+            }
+        }
+        for (PackManifest.FileRec rec : manifest.files) {
+            if (!rec.directory && !seenInArchive.contains(rec.path)) {
+                result.failures.add(new FailedFile(rec.path,
+                        "is missing from the pack"));
             }
         }
         return result;

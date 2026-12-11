@@ -39,7 +39,8 @@ javac -encoding UTF-8 -d "$OUT" \
     $SRC/ForeignZip.java $SRC/ZipGroups.java \
     $SRC/CombinedSource.java $SRC/SplitSink.java $SRC/SplitPack.java \
     desktop-test/TestMain.java desktop-test/PrivTestMain.java \
-    desktop-test/ExtractTestMain.java desktop-test/FeatureTestMain.java
+    desktop-test/ExtractTestMain.java desktop-test/FeatureTestMain.java \
+    desktop-test/AuditTestMain.java
 {
     echo "## Engine proof (TestMain)"
     java -cp "$OUT" TestMain desktop-test
@@ -52,4 +53,7 @@ javac -encoding UTF-8 -d "$OUT" \
     echo
     echo "## Seven features proof (FeatureTestMain)"
     java -cp "$OUT" FeatureTestMain "$(mktemp -d)"
+    echo
+    echo "## Audit regression proof (AuditTestMain)"
+    java -cp "$OUT" AuditTestMain
 } | tee desktop-test.log

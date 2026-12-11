@@ -15,6 +15,10 @@ public final class PrivPackSource implements Packer.Source {
 
     private final PrivBackend backend;
     private final String rootPath;
+    /** Pack path -> real absolute path, filled by list(). A name
+     *  with a backslash is packed under a safe name, but must
+     *  still be opened by its real one. */
+    private final java.util.Map<String, String> realPaths = new java.util.HashMap<>();
 
     public PrivPackSource(PrivBackend backend, String rootPath) {
         this.backend = backend;
@@ -35,12 +39,17 @@ public final class PrivPackSource implements Packer.Source {
     @Override
     public List<Packer.SourceFile> list() throws IOException {
         List<Packer.SourceFile> out = new ArrayList<>();
-        walk(rootPath, "", out);
+        realPaths.clear();
+        walk(rootPath, "", out, 0);
         return out;
     }
 
-    private void walk(String absDir, String prefix, List<Packer.SourceFile> out)
-            throws IOException {
+    private void walk(String absDir, String prefix, List<Packer.SourceFile> out,
+                      int depth) throws IOException {
+        if (depth > 64) {
+            throw new IOException("A folder is nested too deeply to pack safely: "
+                    + prefix);
+        }
         for (PrivProtocol.Node node : backend.list(absDir)) {
             // A name with a slash in it would corrupt the pack's
             // relative paths; keep them simple and safe.
@@ -49,8 +58,9 @@ public final class PrivPackSource implements Packer.Source {
             String rel = prefix.isEmpty() ? name : prefix + "/" + name;
             if (node.directory) {
                 out.add(new Packer.SourceFile(rel, 0, true, node.lastModified));
-                walk(join(absDir, node.name), rel, out);
+                walk(join(absDir, node.name), rel, out, depth + 1);
             } else {
+                realPaths.put(rel, join(absDir, node.name));
                 out.add(new Packer.SourceFile(rel, node.size, false, node.lastModified));
             }
         }
@@ -58,6 +68,7 @@ public final class PrivPackSource implements Packer.Source {
 
     @Override
     public InputStream open(String relPath) throws IOException {
-        return backend.openRead(join(rootPath, relPath));
+        String real = realPaths.get(relPath);
+        return backend.openRead(real != null ? real : join(rootPath, relPath));
     }
 }

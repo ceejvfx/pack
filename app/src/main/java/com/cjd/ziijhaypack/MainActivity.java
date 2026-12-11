@@ -198,6 +198,7 @@ public class MainActivity extends Activity {
     private PackManifest restoreManifest;
     private String restoreDestKind;
     private String restoreDestRef;
+    private String restoreDestRef2 = ""; // "both" packs: the data root
     private String restoreDestLabel;
     private String restoreDestInner = "";
     // Whether the pack picker is feeding a restore or a check.
@@ -1016,6 +1017,10 @@ public class MainActivity extends Activity {
             selectTab(TAB_RESTORE);
             // Back to the restore flow's own grant handling.
             grantKindWanted = restoreManifest != null ? restoreManifest.kind : "";
+            if (PackManifest.KIND_BOTH.equals(grantKindWanted)) {
+                grantKindWanted = grantUri(PackManifest.KIND_OBB) == null
+                        ? PackManifest.KIND_OBB : PackManifest.KIND_DATA;
+            }
             grantPurpose = GRANT_FOR_RESTORE;
             pendingRestoreStart = accessForRestoreStart;
             accessForRestoreStart = false;
@@ -1114,7 +1119,8 @@ public class MainActivity extends Activity {
      *  so the caller can fall back to grants and paths. */
     private boolean tryPrivRestoreDest(String kind) {
         if (restoreManifest == null) return false;
-        if (!PackManifest.KIND_OBB.equals(kind) && !PackManifest.KIND_DATA.equals(kind)) {
+        if (!PackManifest.KIND_OBB.equals(kind) && !PackManifest.KIND_DATA.equals(kind)
+                && !PackManifest.KIND_BOTH.equals(kind)) {
             return false;
         }
         String mode = PrivAccess.mode(this);
@@ -1129,9 +1135,18 @@ public class MainActivity extends Activity {
         if (!ready) return false;
         File storage = Environment.getExternalStorageDirectory();
         restoreDestKind = mode;
-        restoreDestRef = new File(storage, "Android/" + kind).getAbsolutePath();
-        restoreDestLabel = "Android/" + kind;
-        restoreDestInner = restoreManifest.packageName;
+        if (PackManifest.KIND_BOTH.equals(kind)) {
+            restoreDestRef = new File(storage, "Android/obb").getAbsolutePath();
+            restoreDestRef2 = new File(storage, "Android/data").getAbsolutePath();
+            restoreDestLabel = "Android/obb/" + restoreManifest.packageName
+                    + " and Android/data/" + restoreManifest.packageName;
+            restoreDestInner = "";
+        } else {
+            restoreDestRef = new File(storage, "Android/" + kind).getAbsolutePath();
+            restoreDestRef2 = "";
+            restoreDestLabel = "Android/" + kind;
+            restoreDestInner = restoreManifest.packageName;
+        }
         return true;
     }
 
@@ -1973,6 +1988,7 @@ public class MainActivity extends Activity {
         if (browsePurpose == BROWSE_FOR_RESTORE) {
             restoreDestKind = "path";
             restoreDestRef = browseDir.getAbsolutePath();
+            restoreDestRef2 = "";
             restoreDestLabel = browseDir.getAbsolutePath();
             restoreDestInner = "";
             showConfirmRestore();
@@ -2924,6 +2940,7 @@ public class MainActivity extends Activity {
     private void setDefaultRestoreDest() {
         restoreDestKind = null;
         restoreDestRef = null;
+        restoreDestRef2 = "";
         restoreDestInner = "";
         if (restoreManifest == null) return;
         String kind = restoreManifest.kind;
@@ -2949,6 +2966,32 @@ public class MainActivity extends Activity {
                 restoreDestInner = "";
             } else {
                 restoreDestLabel = "Allow the Android/" + kind + " folder first";
+            }
+        } else if (PackManifest.KIND_BOTH.equals(kind)) {
+            if (tryPrivRestoreDest(kind)) {
+                return;
+            }
+            Uri obbGrant = grantUri(PackManifest.KIND_OBB);
+            Uri dataGrant = grantUri(PackManifest.KIND_DATA);
+            if (obbGrant != null && dataGrant != null) {
+                restoreDestKind = "saf-tree";
+                restoreDestRef = DocumentsContract.buildDocumentUriUsingTree(
+                        obbGrant, DocumentsContract.getTreeDocumentId(obbGrant)).toString();
+                restoreDestRef2 = DocumentsContract.buildDocumentUriUsingTree(
+                        dataGrant, DocumentsContract.getTreeDocumentId(dataGrant)).toString();
+                restoreDestLabel = "Android/obb/" + pkg
+                        + " and Android/data/" + pkg;
+                restoreDestInner = "";
+            } else if (hasAllFilesAccess()) {
+                File storage = Environment.getExternalStorageDirectory();
+                restoreDestKind = "path";
+                restoreDestRef = new File(storage, "Android/obb").getAbsolutePath();
+                restoreDestRef2 = new File(storage, "Android/data").getAbsolutePath();
+                restoreDestLabel = "Android/obb/" + pkg
+                        + " and Android/data/" + pkg;
+                restoreDestInner = "";
+            } else {
+                restoreDestLabel = "Allow the Android/obb and Android/data folders first";
             }
         } else {
             restoreDestLabel = "Choose a folder";
@@ -3113,6 +3156,32 @@ public class MainActivity extends Activity {
             grantPurpose = GRANT_FOR_RESTORE;
             launchGrantPicker();
             pendingRestoreStart = thenStart;
+        } else if (PackManifest.KIND_BOTH.equals(kind)) {
+            if (tryPrivRestoreDest(kind)) {
+                showConfirmRestore();
+                if (thenStart) startRestore();
+                return;
+            }
+            boolean obbOk = grantUri(PackManifest.KIND_OBB) != null;
+            boolean dataOk = grantUri(PackManifest.KIND_DATA) != null;
+            if ((obbOk && dataOk) || hasAllFilesAccess()) {
+                setDefaultRestoreDest();
+                showConfirmRestore();
+                if (thenStart) startRestore();
+                return;
+            }
+            if (!obbOk && !dataOk) {
+                accessPurpose = ACCESS_FOR_RESTORE;
+                accessForRestoreStart = thenStart;
+                selectTab(TAB_PACK);
+                hidePackSteps();
+                showAccessStep();
+                return;
+            }
+            grantKindWanted = obbOk ? PackManifest.KIND_DATA : PackManifest.KIND_OBB;
+            grantPurpose = GRANT_FOR_RESTORE;
+            launchGrantPicker();
+            pendingRestoreStart = thenStart;
         } else if (hasAllFilesAccess()) {
             browsePurpose = BROWSE_FOR_RESTORE;
             openBrowser(Environment.getExternalStorageDirectory());
@@ -3140,7 +3209,9 @@ public class MainActivity extends Activity {
             PackJobState saved = PackJobState.load(this);
             if (saved != null && saved.mode == PackJobState.MODE_RESTORE
                     && sourceRef.equals(saved.sourceRef)
-                    && restoreDestRef.equals(saved.destRef)) {
+                    && restoreDestRef.equals(saved.destRef)
+                    && restoreDestRef2.equals(
+                            saved.destRef2 != null ? saved.destRef2 : "")) {
                 job = saved;
                 job.destInnerPath = restoreDestInner;
                 job.manifest = restoreManifest;
@@ -3160,6 +3231,7 @@ public class MainActivity extends Activity {
         applySplitToJob(job);
         // The card's conflict choice rules this run — also on a
         // resumed job, where it replaces the choice saved earlier.
+        job.destRef2 = restoreDestRef2;
         job.conflictPolicy = restoreConflictPick;
         // The safety-backup toggle, and the version the pack was
         // made from, ride along for the service and the result.
@@ -3748,6 +3820,15 @@ public class MainActivity extends Activity {
         ((TextView) findViewById(R.id.tvDataGrantState)).setText(
                 grantUri(PackManifest.KIND_DATA) != null ? "Allowed" : "Not allowed yet");
         ((TextView) findViewById(R.id.tvDestState)).setText(destLabel());
+        try {
+            String version = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+            TextView about = findViewById(R.id.tvAboutVersion);
+            about.setText(about.getText().toString().replaceFirst(
+                    "Pack by CJVFX( [0-9.]+)?",
+                    "Pack by CJVFX " + version));
+        } catch (Exception ignored) {
+        }
     }
 
     private void openBatterySettings() {
@@ -4488,6 +4569,16 @@ public class MainActivity extends Activity {
                 showExtractGames();
                 break;
             case GRANT_FOR_RESTORE:
+                if (restoreManifest != null
+                        && PackManifest.KIND_BOTH.equals(restoreManifest.kind)
+                        && (grantUri(PackManifest.KIND_OBB) == null
+                                || grantUri(PackManifest.KIND_DATA) == null)
+                        && !hasAllFilesAccess()) {
+                    grantKindWanted = grantUri(PackManifest.KIND_OBB) == null
+                            ? PackManifest.KIND_OBB : PackManifest.KIND_DATA;
+                    launchGrantPicker();
+                    break;
+                }
                 setDefaultRestoreDest();
                 showConfirmRestore();
                 if (pendingRestoreStart) {
@@ -4543,6 +4634,7 @@ public class MainActivity extends Activity {
             case TREE_FOR_RESTORE_START:
                 restoreDestKind = "saf-tree";
                 restoreDestRef = docUri.toString();
+                restoreDestRef2 = "";
                 restoreDestLabel = name;
                 restoreDestInner = "";
                 showConfirmRestore();

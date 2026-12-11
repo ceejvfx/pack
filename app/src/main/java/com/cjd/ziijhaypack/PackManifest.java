@@ -53,6 +53,7 @@ public final class PackManifest {
         }
     }
 
+    public int formatVersion = FORMAT_VERSION;
     public long createdEpochMs;
     public String kind = KIND_FOLDER;
     public String packageName = "";  // e.g. com.example.game ("" for folder packs)
@@ -157,6 +158,7 @@ public final class PackManifest {
             throw new IllegalArgumentException("Not a Pack by CJVFX list");
         }
         PackManifest m = new PackManifest();
+        m.formatVersion = (int) MiniJson.asLong(o.get("version"), FORMAT_VERSION);
         m.createdEpochMs = MiniJson.asLong(o.get("created"), 0);
         m.kind = MiniJson.asString(o.get("kind"), KIND_FOLDER);
         m.packageName = MiniJson.asString(o.get("package"), "");
@@ -180,5 +182,76 @@ public final class PackManifest {
             }
         }
         return m;
+    }
+
+    /**
+     * Checks a manifest that came out of a pack file before any of
+     * it is trusted to choose a destination or a file path. A pack
+     * can come from anyone, so its package name must be a plain
+     * package name (never "../.." steps that would put files
+     * outside the game folder), every path must stay inside the
+     * destination, paths must not repeat, and every file must
+     * carry a real size and SHA-256 fingerprint. Throws with a
+     * plain-words reason when the list cannot be trusted.
+     */
+    public void validate() {
+        if (formatVersion < 1 || formatVersion > FORMAT_VERSION) {
+            throw new IllegalArgumentException(
+                    "This pack was made by a newer Pack by CJVFX. Update the app first.");
+        }
+        boolean game = KIND_OBB.equals(kind) || KIND_DATA.equals(kind)
+                || KIND_BOTH.equals(kind);
+        if (!game && !KIND_FOLDER.equals(kind)) {
+            throw new IllegalArgumentException("This pack's list is damaged.");
+        }
+        if (game && !isPackageName(packageName)) {
+            throw new IllegalArgumentException("This pack's list is damaged.");
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (FileRec f : files) {
+            if (f.path == null || !Packer.isSafeRelPath(f.path)
+                    || PackManifest.ENTRY_NAME.equals(f.path)) {
+                throw new IllegalArgumentException("This pack's list is damaged.");
+            }
+            if (!seen.add(f.path)) {
+                throw new IllegalArgumentException("This pack's list is damaged.");
+            }
+            if (KIND_BOTH.equals(kind)
+                    && !f.path.startsWith("obb/" + packageName + "/")
+                    && !f.path.startsWith("data/" + packageName + "/")
+                    && !f.path.equals("obb/" + packageName)
+                    && !f.path.equals("data/" + packageName)) {
+                throw new IllegalArgumentException("This pack's list is damaged.");
+            }
+            if (!f.directory) {
+                if (f.size < 0 || f.crc < 0 || f.crc > 0xFFFFFFFFL
+                        || !isSha256(f.sha256)
+                        || (!METHOD_STORED.equals(f.method)
+                                && !METHOD_DEFLATED.equals(f.method))) {
+                    throw new IllegalArgumentException("This pack's list is damaged.");
+                }
+            }
+        }
+    }
+
+    private static boolean isPackageName(String name) {
+        if (name == null || name.isEmpty() || name.length() > 255) return false;
+        for (String seg : name.split("\\.", -1)) {
+            if (seg.isEmpty()) return false;
+            for (int i = 0; i < seg.length(); i++) {
+                char c = seg.charAt(i);
+                if (!Character.isLetterOrDigit(c) && c != '_') return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isSha256(String s) {
+        if (s == null || s.length() != 64) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+        }
+        return true;
     }
 }

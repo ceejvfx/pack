@@ -76,11 +76,12 @@ public final class FileBackend implements PrivBackend {
     }
 
     private static boolean deleteRecursively(File file) {
+        // Delete is only ever asked to remove one failed file.
+        // A folder at that path is never emptied recursively —
+        // that could erase a whole game folder by mistake.
         if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) deleteRecursively(child);
-            }
+            String[] children = file.list();
+            if (children != null && children.length > 0) return false;
         }
         return file.delete();
     }

@@ -160,7 +160,30 @@ public final class SplitPack {
                 }
             }
             if (!header || idx.parts.isEmpty() || idx.base.isEmpty()) return null;
+            // The index can come from anyone: part names must be
+            // exactly this pack's parts, in order, with real sizes
+            // and fingerprints — never paths out of the folder.
+            if (!idx.base.equals(splitBase(idx.name))) return null;
+            long sum = 0;
+            for (int i = 0; i < idx.parts.size(); i++) {
+                PartInfo part = idx.parts.get(i);
+                if (!part.name.equals(partFileName(idx.base, i + 1))
+                        || part.size < 0 || !isSha256(part.sha256)) {
+                    return null;
+                }
+                sum += part.size;
+            }
+            if (idx.totalBytes != sum) return null;
             return idx;
+        }
+
+        private static boolean isSha256(String s) {
+            if (s == null || s.length() != 64) return false;
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+            }
+            return true;
         }
 
         private static long parseLong(String s, long fallback) {

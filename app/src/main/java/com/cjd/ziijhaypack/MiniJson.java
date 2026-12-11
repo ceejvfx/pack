@@ -87,6 +87,7 @@ public final class MiniJson {
     private static final class Parser {
         private final String s;
         private int pos;
+        private int depth;
 
         Parser(String s) {
             this.s = s == null ? "" : s;
@@ -110,6 +111,15 @@ public final class MiniJson {
         }
 
         Object readValue() {
+            if (++depth > 64) throw new IllegalArgumentException("JSON is nested too deeply");
+            try {
+                return readValueInner();
+            } finally {
+                depth--;
+            }
+        }
+
+        private Object readValueInner() {
             skipWs();
             char c = peek();
             switch (c) {

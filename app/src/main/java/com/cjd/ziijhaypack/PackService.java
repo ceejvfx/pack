@@ -338,8 +338,13 @@ public class PackService extends Service {
             bridge.useManifestSizes(manifest);
         }
 
-        // Open the destination.
+        // Open the destination. The pack is written under a
+        // staging name first and only moved onto its real name
+        // after the check passes, so a failed or stopped pack
+        // never destroys an earlier pack with the same name.
+        String stagingName = job.destFileName + ".part";
         File outFile = null;
+        File finalFile = null;
         Uri outUri = null;
         SafTree outTree = null;
         String outParentDocId = null;
@@ -352,16 +357,17 @@ public class PackService extends Service {
                 splitDir = dir;
                 rawOut = new SplitPack.SplitOutputStream(
                         new SplitPack.FilePartFactory(dir),
-                        SplitPack.splitBase(splitName), job.splitPartBytes);
+                        SplitPack.splitBase(splitName) + ".part", job.splitPartBytes);
             } else {
-                outFile = new File(dir, job.destFileName);
+                outFile = new File(dir, stagingName);
+                finalFile = new File(dir, job.destFileName);
                 rawOut = new FileOutputStream(outFile);
             }
         } else {
             Uri docUri = Uri.parse(job.destRef);
             outTree = treeOf(docUri);
             outParentDocId = DocumentsContract.getDocumentId(docUri);
-            outUri = outTree.createFile(outParentDocId, job.destFileName);
+            outUri = outTree.createFile(outParentDocId, stagingName);
             rawOut = getContentResolver().openOutputStream(outUri, "wt");
             if (rawOut == null) throw new IOException("The pack file could not be made.");
         }
@@ -371,10 +377,7 @@ public class PackService extends Service {
         try {
             result = packer.pack(source, manifest, counting, bridge);
         } finally {
-            try {
-                counting.close();
-            } catch (Exception ignored) {
-            }
+            counting.close();
         }
         state.packResult = result;
         state.archiveBytes = counting.count;
@@ -428,8 +431,51 @@ public class PackService extends Service {
         }
 
         if (splitIndex != null) {
+            // Move the checked staging parts onto their real
+            // names, drop any extra parts an older, bigger split
+            // pack left behind, then write the index last.
+            SplitPack.Index finalIndex = new SplitPack.Index();
+            finalIndex.name = splitName;
+            finalIndex.base = SplitPack.splitBase(splitName);
+            finalIndex.totalBytes = splitIndex.totalBytes;
+            for (int i = 0; i < splitIndex.parts.size(); i++) {
+                SplitPack.PartInfo part = splitIndex.parts.get(i);
+                String finalName = SplitPack.partFileName(finalIndex.base, i + 1);
+                File staging = new File(verifyDir, part.name);
+                File dest = new File(verifyDir, finalName);
+                if (dest.exists()) dest.delete();
+                if (!staging.renameTo(dest)) {
+                    throw new IOException("The pack parts could not be finished. "
+                            + "They are saved as " + part.name + " and its "
+                            + "sister parts.");
+                }
+                finalIndex.parts.add(new SplitPack.PartInfo(
+                        finalName, part.size, part.sha256));
+            }
+            for (int i = splitIndex.parts.size() + 1; i <= 9999; i++) {
+                File extra = new File(verifyDir,
+                        SplitPack.partFileName(finalIndex.base, i));
+                if (!extra.exists()) break;
+                extra.delete();
+            }
             SplitPack.writeIndex(
-                    new File(verifyDir, SplitPack.indexFileName(splitName)), splitIndex);
+                    new File(verifyDir, SplitPack.indexFileName(splitName)), finalIndex);
+        } else if (finalFile != null) {
+            if (finalFile.exists()) finalFile.delete();
+            if (!outFile.renameTo(finalFile)) {
+                throw new IOException("The pack could not be finished. "
+                        + "It is saved as " + stagingName + ".");
+            }
+        } else if (outTree != null) {
+            try {
+                outTree.deleteChild(outParentDocId, job.destFileName + ".part");
+                Uri renamed = DocumentsContract.renameDocument(
+                        getContentResolver(), outUri, job.destFileName);
+                if (renamed == null) throw new IOException("rename failed");
+            } catch (Exception e) {
+                throw new IOException("The pack could not be finished. "
+                        + "It is saved as " + stagingName + ".");
+            }
         }
 
         if (!inBatch) PackJobState.clearSaved(this);
@@ -467,7 +513,8 @@ public class PackService extends Service {
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
-    /** Removes a split pack's part files (and its index, if any). */
+    /** Removes a split pack's staging part files. The index of
+     *  any earlier finished pack is never touched here. */
     private void deleteSplitParts(File dir, SplitPack.Index index) {
         if (dir == null || index == null) return;
         for (SplitPack.PartInfo p : index.parts) {
@@ -475,10 +522,6 @@ public class PackService extends Service {
                 new File(dir, p.name).delete();
             } catch (Exception ignored) {
             }
-        }
-        try {
-            new File(dir, SplitPack.indexFileName(index.name)).delete();
-        } catch (Exception ignored) {
         }
     }
 
@@ -488,6 +531,7 @@ public class PackService extends Service {
         final Packer.ArchiveOpener opener = packOpener(job);
 
         PackManifest manifest = job.manifest;
+        if (manifest != null) manifest.validate();
         if (manifest == null) {
             manifest = packer.readManifest(opener);
             if (manifest == null) {
@@ -569,6 +613,7 @@ public class PackService extends Service {
         final Packer.ArchiveOpener opener = packOpener(job);
 
         PackManifest manifest = job.manifest;
+        if (manifest != null) manifest.validate();
         if (manifest == null) {
             manifest = packer.readManifest(opener);
             if (manifest == null) {
@@ -896,7 +941,11 @@ public class PackService extends Service {
             if (job.destInnerPath != null && !job.destInnerPath.isEmpty()) {
                 root = PrivPackSource.join(root, job.destInnerPath);
             }
-            return new PrivPackSource(PrivAccess.backendFor(this, job.destKind), root);
+            PrivBackend backend = PrivAccess.backendFor(this, job.destKind);
+            // A game folder that does not exist yet (first restore)
+            // has nothing to back up — it must not block the restore.
+            if (!backend.exists(root)) return EMPTY_SOURCE;
+            return new PrivPackSource(backend, root);
         }
         if ("path".equals(job.destKind)) {
             File dir = new File(job.destRef);
@@ -919,8 +968,10 @@ public class PackService extends Service {
     private Packer.Source destPackageSource(PackJobState job, String rootRef,
                                             String pkg) throws IOException {
         if (PrivAccess.isPrivileged(job.destKind)) {
-            return new PrivPackSource(PrivAccess.backendFor(this, job.destKind),
-                    PrivPackSource.join(rootRef, pkg));
+            PrivBackend backend = PrivAccess.backendFor(this, job.destKind);
+            String root = PrivPackSource.join(rootRef, pkg);
+            if (!backend.exists(root)) return EMPTY_SOURCE;
+            return new PrivPackSource(backend, root);
         }
         if ("path".equals(job.destKind)) {
             File dir = new File(rootRef, pkg);
@@ -945,7 +996,7 @@ public class PackService extends Service {
         if (base == null || base.trim().isEmpty()) base = "Game";
         base = base.replaceAll("[^A-Za-z0-9 ._-]+", "").trim();
         if (base.isEmpty()) base = "Game";
-        String date = new java.text.SimpleDateFormat("yyyy-MM-dd HH-mm",
+        String date = new java.text.SimpleDateFormat("yyyy-MM-dd HH-mm-ss",
                 java.util.Locale.US).format(new java.util.Date());
         return base + " backup " + date + ".ziijhaypack.zip";
     }
@@ -991,6 +1042,19 @@ public class PackService extends Service {
         }
     }
 
+    /** A backup name that is not taken yet in a plain folder:
+     *  an earlier safety backup is never overwritten. */
+    private static String uniqueBackupName(File dir, String fileName) {
+        if (!new File(dir, fileName).exists()) return fileName;
+        String stem = fileName.endsWith(".ziijhaypack.zip")
+                ? fileName.substring(0, fileName.length() - ".ziijhaypack.zip".length())
+                : fileName;
+        for (int i = 2; ; i++) {
+            String candidate = stem + " (" + i + ").ziijhaypack.zip";
+            if (!new File(dir, candidate).exists()) return candidate;
+        }
+    }
+
     private BackupOut openBackupOut(String fileName) throws IOException {
         SharedPreferences p = getSharedPreferences(PackJobState.PREFS, MODE_PRIVATE);
         String destKind = p.getString("dest_kind", "");
@@ -999,24 +1063,35 @@ public class PackService extends Service {
         BackupOut out = new BackupOut();
         try {
             if ("path".equals(destKind) && destRef != null && !destRef.isEmpty()) {
-                File dir = new File(destRef, "Pack Backups");
+                File dir = new File(destRef, "Pack by CJVFX Backups");
                 if (!dir.exists()) dir.mkdirs();
+                fileName = uniqueBackupName(dir, fileName);
                 out.file = new File(dir, fileName);
                 out.display = (destLabel != null && !destLabel.isEmpty()
-                        ? destLabel : destRef) + "/Pack Backups/" + fileName;
+                        ? destLabel : destRef) + "/Pack by CJVFX Backups/" + fileName;
                 return out;
             }
             if ("saf-tree".equals(destKind) && destRef != null && !destRef.isEmpty()) {
                 Uri docUri = Uri.parse(destRef);
                 SafTree tree = treeOf(docUri);
                 String rootId = DocumentsContract.getDocumentId(docUri);
-                String backupsId = tree.ensureDir(rootId, "Pack Backups");
+                String backupsId = tree.ensureDir(rootId, "Pack by CJVFX Backups");
+                if (tree.findChild(backupsId, fileName) != null) {
+                    String stem = fileName.endsWith(".ziijhaypack.zip")
+                            ? fileName.substring(0,
+                                    fileName.length() - ".ziijhaypack.zip".length())
+                            : fileName;
+                    int i = 2;
+                    while (tree.findChild(backupsId,
+                            stem + " (" + i + ").ziijhaypack.zip") != null) i++;
+                    fileName = stem + " (" + i + ").ziijhaypack.zip";
+                }
                 out.tree = tree;
                 out.parentDocId = backupsId;
                 out.uri = tree.createFile(backupsId, fileName);
                 out.display = (destLabel != null && !destLabel.isEmpty()
                         ? destLabel : "the pack folder")
-                        + "/Pack Backups/" + fileName;
+                        + "/Pack by CJVFX Backups/" + fileName;
                 return out;
             }
         } catch (Exception ignored) {
@@ -1024,10 +1099,11 @@ public class PackService extends Service {
         }
         File base = getExternalFilesDir(null);
         if (base == null) base = getFilesDir();
-        File dir = new File(base, "Pack Backups");
+        File dir = new File(base, "Pack by CJVFX Backups");
         if (!dir.exists()) dir.mkdirs();
+        fileName = uniqueBackupName(dir, fileName);
         out.file = new File(dir, fileName);
-        out.display = "Pack Backups/" + fileName + " (in the app's folder)";
+        out.display = "Pack by CJVFX Backups/" + fileName + " (in the app's folder)";
         return out;
     }
 
@@ -1311,25 +1387,25 @@ public class PackService extends Service {
     private void deletePackOutput(PackJobState job) {
         try {
             if (job.splitPartBytes > 0 && "path".equals(job.destKind)) {
-                // A stopped split pack: remove every part that
-                // was written, and the index if it got that far.
+                // A stopped split pack: remove the staging parts
+                // only — an earlier finished pack stays untouched.
                 File dir = new File(job.destRef);
-                String base = SplitPack.splitBase(splitNameOf(job));
-                for (int i = 1; i <= 999; i++) {
+                String base = SplitPack.splitBase(splitNameOf(job)) + ".part";
+                for (int i = 1; i <= 9999; i++) {
                     File part = new File(dir, SplitPack.partFileName(base, i));
                     if (!part.exists()) break;
                     part.delete();
                 }
-                new File(dir, SplitPack.indexFileName(splitNameOf(job))).delete();
                 return;
             }
             if ("path".equals(job.destKind)) {
-                File f = new File(job.destRef, job.destFileName);
+                File f = new File(job.destRef, job.destFileName + ".part");
                 if (f.exists()) f.delete();
             } else {
                 Uri docUri = Uri.parse(job.destRef);
                 SafTree tree = treeOf(docUri);
-                tree.deleteChild(DocumentsContract.getDocumentId(docUri), job.destFileName);
+                tree.deleteChild(DocumentsContract.getDocumentId(docUri),
+                        job.destFileName + ".part");
             }
         } catch (Exception ignored) {
         }

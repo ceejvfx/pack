@@ -233,8 +233,10 @@ public final class ForeignZip {
             }
             pos += 46 + nameLen + extraLen + commentLen;
         }
-        if (out.isEmpty() && entryCount > 0) {
-            throw new IOException("This ZIP's table of contents could not be read.");
+        if (out.size() != entryCount) {
+            // A partial table of contents would make the extract
+            // look complete while files were never listed.
+            throw new IOException("This ZIP's table of contents could not be read fully.");
         }
         return out;
     }
@@ -375,7 +377,19 @@ public final class ForeignZip {
                     listener.onFileDone(name);
                     continue;
                 }
-                if (conflictPolicy != Packer.CONFLICT_REPLACE && sink.exists(name)) {
+                boolean alreadyThere = false;
+                if (conflictPolicy != Packer.CONFLICT_REPLACE) {
+                    try {
+                        alreadyThere = sink.exists(name);
+                    } catch (IOException e) {
+                        result.failures.add(new Packer.FailedFile(name,
+                                "could not be checked at the destination"));
+                        drainQuietly(zip, buf);
+                        listener.onFileDone(name);
+                        continue;
+                    }
+                }
+                if (alreadyThere) {
                     int decision = conflictPolicy == Packer.CONFLICT_SKIP
                             ? Packer.CONFLICT_SKIP : listener.onConflict(name);
                     if (decision == Packer.CONFLICT_SKIP) {
@@ -422,6 +436,19 @@ public final class ForeignZip {
                 result.extractedCount++;
                 listener.onFileVerified(name);
                 listener.onFileDone(name);
+            }
+        }
+        if (!result.stoppedEarly) {
+            // Anything the catalog promised but the archive never
+            // delivered (a truncated ZIP ends quietly) is a
+            // failure, never a silent success.
+            for (Map.Entry<String, ArrayDeque<Entry>> e : byName.entrySet()) {
+                for (Entry missing : e.getValue()) {
+                    if (Packer.isSafeRelPath(missing.name)) {
+                        result.failures.add(new Packer.FailedFile(missing.name,
+                                "is missing from the ZIP — it may be damaged"));
+                    }
+                }
             }
         }
         return result;

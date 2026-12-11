@@ -13,13 +13,13 @@ where normal extractors cannot write.
 
 It is the sister app of **Hatch by CJVFX** (which opens ZIP files on
 phones with very little free space). Same design family, same
-mascot (Bo the box), two separate small apps so each stays light
+mascot (the CJVFX mini mascot), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.5 (prototype)
+- Version: 0.8
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- **APK size: 346,853 bytes (about 339 KB)** — plain Android
+- **APK size: 524,199 bytes (about 512 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
   closest open stand-in for Apple's SF Pro, which cannot legally
   be bundled in an Android app; see `LICENSE-Inter.txt`), plus
@@ -27,6 +27,28 @@ and you only install what you need.
   (dev.rikka.shizuku 13.1.5, MIT), which powers the Shizuku
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
+
+## What's new in 0.8
+
+- **Audit and safety fixes.** A pack made from a game's obb AND
+  data folders now restores into both folders (root, Shizuku,
+  folder grants, or All Files Access) instead of asking for one
+  folder. A crafted pack can no longer use a fake package name
+  or repeated/unsafe paths to write outside the game folder, and
+  a split-pack index with fake part names is refused.
+- A restore or extract now names any file the archive is missing
+  instead of calling a short archive a success. Packing refuses
+  unreadable folders, linked-folder loops, and unsafe or
+  duplicate file names instead of silently leaving files out.
+- Packs are written under a staging name and moved onto their
+  real name only after the check passes, so a failed or stopped
+  pack never destroys an earlier pack with the same name.
+  Safety backups get a unique name (never overwriting an earlier
+  backup), land in the promised **Pack by CJVFX Backups** folder,
+  and no longer block a first restore into a game folder that
+  does not exist yet. Deleting a failed file never empties a
+  folder. Update downloads must be HTTPS and no larger than the
+  catalogue promised. The About card shows the real version.
 
 ## What's new in 0.5
 
@@ -532,9 +554,10 @@ not available to in-app bars without third-party libraries, which
 the lightweight rule forbids (system dialogs do use the window
 blur on Android 12+). One primary action per screen, sentence-case
 labels, simple English, no emojis anywhere — icons are drawn
-vectors, and Bo the box mascot is drawn in code: files dropping in
-while reading, pressing the lid down while compressing, a happy
-sweat-wipe when done, a dizzy wobble on errors. The About card
+vectors, and the CJVFX mini mascot is drawn in code around her
+bundled artwork: files dropping into her parcel while reading,
+the sealing tape drawing across while compressing, a proud jump
+when done. The About card
 in Settings credits the developer: "Made by Carl Justine
 Dagohoy" (CJVFX).
 
