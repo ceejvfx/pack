@@ -2,37 +2,56 @@ package com.cjd.ziijhaypack;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
 /**
- * Bo, the little box mascot, drawn with canvas shapes only.
+ * The family mini mascot in Pack by CJVFX, drawn from her bundled
+ * portraits (base smile and proud) with canvas transforms only.
  *
- * Moods follow the job: files going in while a pack is read,
- * pressing the lid down hard while it is squeezed smaller, a happy
- * sweat-wipe when it is done, and a dizzy wobble on problems.
+ * She is CARRYING A PARCEL — a drawn family-style box held in
+ * front of her, as if it were something precious. While a pack is
+ * read, files drop into the open parcel; while it is squeezed,
+ * the parcel bounces gently in her arms, she strains a little,
+ * and the blue sealing tape draws itself across the lid; when
+ * the job is done she jumps, proud, over the sealed parcel.
+ *
+ * Moods follow the job:
+ *   IDLE     gentle bob, parcel held, small leg kicks
+ *   LOADING  files dropping into the open parcel
+ *   PRESSING parcel bounce, strain squash, tape sealing
+ *   PAUSED   slow bob
+ *   DONE     proud portrait, happy jump, sealed parcel
+ *   ERROR    dizzy wobble, sweat drop
  */
 public class PackMascotView extends View {
 
     public enum Mood { IDLE, LOADING, PRESSING, PAUSED, DONE, ERROR }
 
-    private static final int BODY = Color.rgb(0xF7, 0xC5, 0x6B);
-    private static final int BODY_DARK = Color.rgb(0xE8, 0xA9, 0x3D);
-    private static final int LID = Color.rgb(0x00, 0x7A, 0xFF);
-    private static final int LID_DARK = Color.rgb(0x0A, 0x84, 0xFF);
+    private static final int BOX = Color.rgb(0xF7, 0xC5, 0x6B);
+    private static final int BOX_DARK = Color.rgb(0xE8, 0xA9, 0x3D);
+    private static final int TAPE = Color.rgb(0x00, 0x7A, 0xFF);
+    private static final int TAPE_DARK = Color.rgb(0x0A, 0x84, 0xFF);
     private static final int INK = Color.rgb(0x2B, 0x21, 0x18);
     private static final int PAPER = Color.rgb(0xFF, 0xFF, 0xFF);
     private static final int SWEAT = Color.rgb(0x64, 0xD2, 0xFF);
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF rect = new RectF();
     private final Path path = new Path();
+
+    private Bitmap bmpBase;
+    private Bitmap bmpProud;
 
     private Mood mood = Mood.IDLE;
     private ValueAnimator animator;
@@ -42,10 +61,17 @@ public class PackMascotView extends View {
 
     public PackMascotView(Context context) {
         super(context);
+        init();
     }
 
     public PackMascotView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        init();
+    }
+
+    private void init() {
+        bmpBase = BitmapFactory.decodeResource(getResources(), R.drawable.mini_base);
+        bmpProud = BitmapFactory.decodeResource(getResources(), R.drawable.mini_proud);
     }
 
     public void setMood(Mood mood) {
@@ -74,7 +100,7 @@ public class PackMascotView extends View {
     }
 
     /**
-     * While the user is scrolling, Bo holds still: a constantly
+     * While the user is scrolling, she holds still: a constantly
      * redrawing view steals frames from the scroll on weak phones.
      */
     public void setScrollPaused(boolean paused) {
@@ -85,7 +111,7 @@ public class PackMascotView extends View {
 
     /**
      * While the owning screen is stopped (the app is in the
-     * background), Bo holds still: the animation loop must never
+     * background), she holds still: the animation loop must never
      * keep redrawing — or keep the choreographer waking — for a
      * window nobody can see.
      */
@@ -124,8 +150,7 @@ public class PackMascotView extends View {
     }
 
     private float cycle(float speed) {
-        float x = (t * speed) % 1f;
-        return x;
+        return (t * speed) % 1f;
     }
 
     @Override
@@ -133,240 +158,195 @@ public class PackMascotView extends View {
         super.onDraw(canvas);
         float w = getWidth();
         float h = getHeight();
-        float u = Math.min(w, h) / 100f; // unit: drawing is 100x100
-        if (u <= 0) return;
-
-        float cx = w / 2f;
-        float baseY = h / 2f + 34 * u; // bottom of the box
+        if (w <= 0 || h <= 0 || bmpBase == null) return;
 
         // Motion per mood.
+        float bob = 0f;
         float squash = 1f;
-        float stretchX = 1f;
         float jumpY = 0f;
         float tilt = 0f;
         switch (mood) {
             case IDLE:
-                squash = 1f + 0.02f * wave(1);
+                bob = wave(1) * h * 0.008f;
                 break;
             case LOADING:
-                squash = 1f + 0.015f * wave(2);
+                bob = wave(2) * h * 0.006f;
                 break;
             case PRESSING:
                 float press = (float) Math.abs(Math.sin(t * Math.PI * 2));
-                squash = 1f - 0.10f * press;
-                stretchX = 1f + 0.05f * press;
+                squash = 1f - 0.035f * press;
+                tilt = 1.2f;
                 break;
             case PAUSED:
-                tilt = 2f * wave(0.5f);
+                bob = wave(0.5f) * h * 0.006f;
                 break;
             case DONE:
                 float jump = (float) Math.abs(Math.sin(t * Math.PI * 2));
-                jumpY = -7f * u * jump;
-                squash = 1f - 0.04f * jump;
-                stretchX = 1f + 0.02f * jump;
+                jumpY = -h * 0.045f * jump;
+                squash = 1f - 0.02f * jump;
                 break;
             case ERROR:
-                tilt = 5f * wave(3);
+                tilt = 4f * wave(3);
                 break;
         }
 
+        float baseY = h * 0.97f + bob + jumpY;
+
+        // Soft ground shadow.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x1A000000);
+        rect.set(w * 0.14f, h * 0.955f, w * 0.86f, h * 0.995f);
+        canvas.drawOval(rect, paint);
+
+        // Her portrait, feet on the baseline, strain squash and
+        // all applied around the feet.
+        float charH = h * 0.95f;
+        float charW = charH * (bmpBase.getWidth() / (float) bmpBase.getHeight());
+        if (charW > w * 0.96f) {
+            charW = w * 0.96f;
+            charH = charW * (bmpBase.getHeight() / (float) bmpBase.getWidth());
+        }
+        RectF dst = new RectF(w / 2f - charW / 2f, baseY - charH, w / 2f + charW / 2f, baseY);
         canvas.save();
-        canvas.translate(cx, baseY + jumpY);
+        canvas.translate(dst.centerX(), baseY);
         canvas.rotate(tilt);
-        canvas.scale(stretchX, squash);
-        canvas.translate(-cx, -(baseY + jumpY));
-        canvas.translate(0, jumpY);
+        canvas.scale(1f, squash);
+        canvas.translate(-dst.centerX(), -baseY);
+        Bitmap bmp = mood == Mood.DONE ? bmpProud : bmpBase;
+        if (bmp == null) bmp = bmpBase;
+        drawFigure(canvas, bmp, dst);
+        canvas.restore();
 
-        float boxW = 62 * u;
-        float boxH = 44 * u;
-        float boxX = cx - boxW / 2f;
-        float boxY = baseY - boxH;
+        drawParcel(canvas, w, h, baseY, dst);
+        if (mood == Mood.ERROR) drawSweat(canvas, dst);
+    }
 
-        // A file dropping in, while loading.
+    /** Two clipped slices, as in the family mascot views: her
+     *  legs kick a little while the upper slice hides the seam. */
+    private void drawFigure(Canvas canvas, Bitmap bmp, RectF dst) {
+        float seam = 0.745f;
+        float seamY = dst.top + dst.height() * seam;
+        float kick = 0f;
+        if (mood == Mood.IDLE) kick = (float) Math.sin(t * Math.PI * 4) * 2.2f;
+        else if (mood == Mood.DONE) kick = (float) Math.sin(t * Math.PI * 4) * 3.0f;
+        else if (mood == Mood.PRESSING) kick = (float) Math.sin(t * Math.PI * 2) * 1.2f;
+        Rect src = new Rect(0, 0, bmp.getWidth(), bmp.getHeight());
+        if (kick == 0f) {
+            canvas.drawBitmap(bmp, src, dst, bitmapPaint);
+            return;
+        }
+        canvas.save();
+        canvas.clipRect(dst.left - dst.width() * 0.1f, seamY,
+                dst.right + dst.width() * 0.1f, dst.bottom + dst.height() * 0.05f);
+        canvas.rotate(kick, dst.centerX(), seamY);
+        canvas.drawBitmap(bmp, src, dst, bitmapPaint);
+        canvas.restore();
+        canvas.save();
+        canvas.clipRect(dst.left - dst.width() * 0.1f, dst.top - dst.height() * 0.02f,
+                dst.right + dst.width() * 0.1f, seamY + dst.height() * 0.02f);
+        canvas.drawBitmap(bmp, src, dst, bitmapPaint);
+        canvas.restore();
+    }
+
+    /** The parcel in her arms: a warm family-style box with a blue
+     *  tape cross, held at her base. PRESSING bounces it and draws
+     *  the sealing tape across; LOADING opens it for the files
+     *  dropping in; DONE shows it sealed with a round stamp. */
+    private void drawParcel(Canvas canvas, float w, float h, float baseY, RectF her) {
+        float pw = her.width() * 0.54f;
+        float ph = pw * 0.66f;
+        float px = w / 2f - pw / 2f;
+        float bounce = 0f;
+        if (mood == Mood.PRESSING) {
+            bounce = -(float) Math.abs(Math.sin(t * Math.PI * 2)) * ph * 0.10f;
+        } else if (mood == Mood.DONE) {
+            bounce = -(float) Math.abs(Math.sin(t * Math.PI * 2)) * ph * 0.05f;
+        }
+        float py = baseY - ph + bounce;
+
+        // Files dropping in while loading.
         if (mood == Mood.LOADING) {
-            float drop = cycle(1); // 0..1
-            float fw = 20 * u, fh = 26 * u;
-            float fx = cx - fw / 2f;
-            float fy = boxY - 34 * u + drop * 26 * u;
+            float drop = cycle(1);
+            float fw = pw * 0.30f, fh = fw * 1.28f;
+            float fx = w / 2f - fw / 2f;
+            float fy = py - ph * 1.15f + drop * ph * 0.95f;
             float alpha = drop < 0.75f ? 1f : 1f - (drop - 0.75f) / 0.25f;
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(PAPER);
             paint.setAlpha((int) (255 * Math.max(0f, alpha)));
             rect.set(fx, fy, fx + fw, fy + fh);
-            canvas.drawRoundRect(rect, 3 * u, 3 * u, paint);
-            paint.setColor(LID);
+            canvas.drawRoundRect(rect, fw * 0.12f, fw * 0.12f, paint);
+            paint.setColor(TAPE);
             paint.setAlpha((int) (200 * Math.max(0f, alpha)));
-            rect.set(fx + 4 * u, fy + 5 * u, fx + fw - 4 * u, fy + 8 * u);
-            canvas.drawRoundRect(rect, 1.5f * u, 1.5f * u, paint);
-            rect.set(fx + 4 * u, fy + 11 * u, fx + fw - 7 * u, fy + 14 * u);
-            canvas.drawRoundRect(rect, 1.5f * u, 1.5f * u, paint);
+            rect.set(fx + fw * 0.16f, fy + fh * 0.16f, fx + fw * 0.84f, fy + fh * 0.28f);
+            canvas.drawRoundRect(rect, fw * 0.05f, fw * 0.05f, paint);
+            rect.set(fx + fw * 0.16f, fy + fh * 0.40f, fx + fw * 0.70f, fy + fh * 0.52f);
+            canvas.drawRoundRect(rect, fw * 0.05f, fw * 0.05f, paint);
             paint.setAlpha(255);
         }
 
-        // Body.
+        // Parcel body.
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(BODY);
-        rect.set(boxX, boxY, boxX + boxW, baseY);
-        canvas.drawRoundRect(rect, 9 * u, 9 * u, paint);
-        // Shaded lower band, like a taped box seam.
-        paint.setColor(BODY_DARK);
-        rect.set(boxX, baseY - 10 * u, boxX + boxW, baseY);
-        canvas.drawRoundRect(rect, 9 * u, 9 * u, paint);
-        paint.setColor(BODY);
-        rect.set(boxX, baseY - 14 * u, boxX + boxW, baseY - 9 * u);
+        paint.setColor(BOX);
+        rect.set(px, py, px + pw, py + ph);
+        canvas.drawRoundRect(rect, pw * 0.09f, pw * 0.09f, paint);
+        paint.setColor(BOX_DARK);
+        rect.set(px, py + ph * 0.72f, px + pw, py + ph);
+        canvas.drawRoundRect(rect, pw * 0.09f, pw * 0.09f, paint);
+        paint.setColor(BOX);
+        rect.set(px, py + ph * 0.60f, px + pw, py + ph * 0.78f);
         canvas.drawRect(rect, paint);
 
-        // Lid: flaps while loading, pressed flat otherwise.
-        float flap = 0f;
-        if (mood == Mood.LOADING) {
-            flap = (float) Math.abs(Math.sin(t * Math.PI * 2)) * 10 * u;
-        }
-        paint.setColor(LID);
-        rect.set(boxX - 3 * u, boxY - 9 * u + (mood == Mood.LOADING ? -flap * 0.4f : 0),
-                boxX + boxW + 3 * u, boxY + 3 * u);
-        canvas.drawRoundRect(rect, 6 * u, 6 * u, paint);
-        paint.setColor(LID_DARK);
-        rect.set(cx - 5 * u, boxY - 9 * u + (mood == Mood.LOADING ? -flap * 0.4f : 0),
-                cx + 5 * u, boxY + 3 * u);
-        canvas.drawRect(rect, paint);
+        // Lid: open while loading, shut otherwise.
+        float lidLift = mood == Mood.LOADING
+                ? (0.35f + 0.10f * (float) Math.abs(Math.sin(t * Math.PI * 2))) : 0f;
+        paint.setColor(TAPE);
+        rect.set(px - pw * 0.03f, py - ph * 0.16f - lidLift * ph * 0.35f,
+                px + pw * 1.03f, py + ph * 0.10f - lidLift * ph * 0.35f);
+        canvas.drawRoundRect(rect, pw * 0.06f, pw * 0.06f, paint);
 
-        // Face.
-        float eyeY = boxY + 24 * u;
-        float eyeDX = 13 * u;
-        float eyeR = 3.2f * u;
-        paint.setColor(INK);
-        switch (mood) {
-            case ERROR:
-                drawXEye(canvas, cx - eyeDX, eyeY, u);
-                drawXEye(canvas, cx + eyeDX, eyeY, u);
-                break;
-            case PRESSING:
-                drawSqueezedEye(canvas, cx - eyeDX, eyeY, u, true);
-                drawSqueezedEye(canvas, cx + eyeDX, eyeY, u, false);
-                break;
-            case DONE:
-                drawHappyEye(canvas, cx - eyeDX, eyeY, u);
-                drawHappyEye(canvas, cx + eyeDX, eyeY, u);
-                break;
-            case PAUSED:
-                drawClosedEye(canvas, cx - eyeDX, eyeY, u);
-                drawClosedEye(canvas, cx + eyeDX, eyeY, u);
-                break;
-            default:
-                // Blink now and then while idle/loading.
-                float blink = (t % 0.25f) < 0.03f ? 0.15f : 1f;
-                paint.setStyle(Paint.Style.FILL);
-                rect.set(cx - eyeDX - eyeR, eyeY - eyeR * blink,
-                        cx - eyeDX + eyeR, eyeY + eyeR * blink);
-                canvas.drawOval(rect, paint);
-                rect.set(cx + eyeDX - eyeR, eyeY - eyeR * blink,
-                        cx + eyeDX + eyeR, eyeY + eyeR * blink);
-                canvas.drawOval(rect, paint);
-                break;
+        // Sealing tape across the lid: drawn progressively while
+        // PRESSING, complete when DONE, absent otherwise.
+        float seal = mood == Mood.PRESSING ? cycle(1) : (mood == Mood.DONE ? 1f : 0f);
+        if (seal > 0f) {
+            paint.setColor(TAPE_DARK);
+            float sx = px + pw * 0.08f;
+            float ex = px + pw * 0.08f + (pw * 0.84f) * seal;
+            rect.set(sx, py - ph * 0.055f, ex, py + ph * 0.045f);
+            canvas.drawRoundRect(rect, ph * 0.05f, ph * 0.05f, paint);
+            // The vertical tape strip once the cross is done.
+            if (seal >= 1f) {
+                rect.set(w / 2f - pw * 0.055f, py, w / 2f + pw * 0.055f, py + ph * 0.94f);
+                canvas.drawRoundRect(rect, pw * 0.05f, pw * 0.05f, paint);
+            }
         }
 
-        // Mouth.
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(INK);
-        paint.setStrokeWidth(2.4f * u);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        float mouthY = boxY + 33 * u;
-        path.reset();
-        switch (mood) {
-            case DONE:
-                path.moveTo(cx - 7 * u, mouthY - 2 * u);
-                path.quadTo(cx, mouthY + 6 * u, cx + 7 * u, mouthY - 2 * u);
-                break;
-            case ERROR:
-                rect.set(cx - 3.5f * u, mouthY - 3.5f * u, cx + 3.5f * u, mouthY + 3.5f * u);
-                paint.setStyle(Paint.Style.STROKE);
-                canvas.drawOval(rect, paint);
-                path.reset();
-                break;
-            case PRESSING:
-                path.moveTo(cx - 6 * u, mouthY);
-                path.quadTo(cx - 3 * u, mouthY - 2.5f * u, cx, mouthY);
-                path.quadTo(cx + 3 * u, mouthY + 2.5f * u, cx + 6 * u, mouthY);
-                break;
-            case PAUSED:
-                path.moveTo(cx - 4 * u, mouthY);
-                path.lineTo(cx + 4 * u, mouthY);
-                break;
-            default:
-                path.moveTo(cx - 5 * u, mouthY - 1 * u);
-                path.quadTo(cx, mouthY + 3.5f * u, cx + 5 * u, mouthY - 1 * u);
-                break;
-        }
-        if (!path.isEmpty()) canvas.drawPath(path, paint);
-
-        // Done: one arm up, wiping a sweat drop from the brow.
+        // DONE: a round blue stamp on the parcel — sealed and checked.
         if (mood == Mood.DONE) {
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(BODY_DARK);
-            paint.setStrokeWidth(5 * u);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            float armSwing = wave(2) * 3 * u;
-            canvas.drawLine(boxX + boxW - 2 * u, boxY + 16 * u,
-                    boxX + boxW + 10 * u, boxY - 2 * u + armSwing, paint);
-            // Sweat drop.
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(SWEAT);
-            float dx = boxX + boxW + 13 * u;
-            float dy = boxY - 8 * u + armSwing;
-            path.reset();
-            path.moveTo(dx, dy - 6 * u);
-            path.quadTo(dx + 4.5f * u, dy + 2 * u, dx, dy + 5 * u);
-            path.quadTo(dx - 4.5f * u, dy + 2 * u, dx, dy - 6 * u);
-            canvas.drawPath(path, paint);
-        }
-
-        // Pressing: little effort marks at the sides.
-        if (mood == Mood.PRESSING) {
+            paint.setColor(TAPE_DARK);
+            float sx = px + pw * 0.80f, sy = py + ph * 0.60f, sr = pw * 0.115f;
+            canvas.drawCircle(sx, sy, sr, paint);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(LID);
-            paint.setStrokeWidth(2.2f * u);
-            float off = (float) Math.abs(Math.sin(t * Math.PI * 2)) * 2 * u;
-            canvas.drawLine(boxX - 8 * u - off, boxY + 10 * u, boxX - 13 * u - off, boxY + 6 * u, paint);
-            canvas.drawLine(boxX + boxW + 8 * u + off, boxY + 10 * u, boxX + boxW + 13 * u + off, boxY + 6 * u, paint);
+            paint.setColor(PAPER);
+            paint.setStrokeWidth(sr * 0.34f);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(sx - sr * 0.5f, sy, sx - sr * 0.12f, sy + sr * 0.42f, paint);
+            canvas.drawLine(sx - sr * 0.12f, sy + sr * 0.42f, sx + sr * 0.55f, sy - sr * 0.42f, paint);
         }
-
-        canvas.restore();
     }
 
-    private void drawClosedEye(Canvas canvas, float x, float y, float u) {
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(INK);
-        paint.setStrokeWidth(2.2f * u);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        canvas.drawLine(x - 4 * u, y, x + 4 * u, y, paint);
-    }
-
-    private void drawHappyEye(Canvas canvas, float x, float y, float u) {
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(INK);
-        paint.setStrokeWidth(2.4f * u);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        rect.set(x - 4.5f * u, y - 1 * u, x + 4.5f * u, y + 6 * u);
-        canvas.drawArc(rect, 180, 180, false, paint);
-    }
-
-    private void drawSqueezedEye(Canvas canvas, float x, float y, float u, boolean left) {
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(INK);
-        paint.setStrokeWidth(2.4f * u);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        float d = left ? 1 : -1;
-        canvas.drawLine(x - 4 * u * d, y - 3.5f * u, x + 4 * u * d, y, paint);
-        canvas.drawLine(x - 4 * u * d, y + 3.5f * u, x + 4 * u * d, y, paint);
-    }
-
-    private void drawXEye(Canvas canvas, float x, float y, float u) {
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(INK);
-        paint.setStrokeWidth(2.4f * u);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        float r = 3.8f * u;
-        canvas.drawLine(x - r, y - r, x + r, y + r, paint);
-        canvas.drawLine(x - r, y + r, x + r, y - r, paint);
+    /** A drawn sweat drop at her temple for the ERROR mood. */
+    private void drawSweat(Canvas canvas, RectF her) {
+        float u = her.width() / 100f;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(SWEAT);
+        float dx = her.right - 15 * u;
+        float dy = her.top + 22 * u + wave(3) * 2 * u;
+        path.reset();
+        path.moveTo(dx, dy - 6 * u);
+        path.quadTo(dx + 4.5f * u, dy + 2 * u, dx, dy + 5 * u);
+        path.quadTo(dx - 4.5f * u, dy + 2 * u, dx, dy - 6 * u);
+        canvas.drawPath(path, paint);
     }
 }

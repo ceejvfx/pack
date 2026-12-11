@@ -1,52 +1,4 @@
-# ZiiJhayPack
-
-<p align="center"><img src="docs/banner.png" alt="ZiiJhayPack banner" width="100%"></p>
-
-Pack a game's data and OBB folders into one verified archive for sharing — and restore it exactly, without re-downloading gigabytes.
-
-## Features
-
-- **One archive for a whole game** — packs `Android/data` and `Android/obb` (or any folder) into a single maximally compressed archive.
-- **SHA-256 manifest** — every file is hashed when packed and verified again on restore, so a corrupted pack is caught, not silently installed.
-- **Verified restore** into the correct folders, with a **game-version guard** so a pack is not restored over the wrong game version.
-- **Backup before restore** (on by default) — your current files are backed up before anything is overwritten.
-- **Conflict handling your way** — Replace all, Skip all, or Ask me; skipped files are honestly reported as not checked.
-- **Split packs** (`.001`, `.002`, ...) with a parts index, for sharing through services with file-size limits.
-- **Batch packing** of several games as a queue, **Fast / Smallest** packing styles, and an editable pack name/label stored in the manifest.
-- **Check a pack** — verify-only mode that proves a pack is intact without restoring it.
-- **Extract any ZIP** to a game folder or any folder, through the same access routes, with the source ZIP left untouched.
-- **Game picker** listing installed apps that actually have data/OBB files, largest first, with search and per-option (OBB / Data / Both) sizes.
-
-## How it works
-
-Pick a game (or a folder), choose OBB, Data, or both, and Pack writes one archive plus a manifest recording every file's path, size, and SHA-256 hash. On restore, each file is written back to its original folder and its hash is checked again — the restore only reports success for files that verified. If something already exists at the destination, your chosen conflict rule decides what happens, and your current files can be backed up first.
-
-## Requirements
-
-- Android 8.0 or newer.
-- **Root or Shizuku** for packing/restoring protected `Android/data` and `Android/obb` folders on newer Android versions (the system folder picker refuses those grants) — the app includes in-app tutorials for both. A normal-folder (SAF) mode works without root for regular folders.
-
-## Download
-
-Get ZiiJhayPack through **ZiiJhay Hub**, or directly from the public releases catalogue:
-<https://github.com/ziijhayvfx/ziijhay-apps>
-
-Downloads there are SHA-256 verified by the Hub before install.
-
-## Screenshots
-
-<img src="docs/screenshot-1.png" alt="ZiiJhayPack pack screen" width="260">
-<img src="docs/screenshot-2.png" alt="ZiiJhayPack restore screen" width="260">
-
-## Credit
-
-Made by Carl Justine Dagohoy / ZiiJHayy
-
----
-
-## Development notes & changelog
-
-The original project notes follow, preserved in full.
+# Pack by CJVFX
 
 An original, lightweight Android app that packs a game's files into
 **one archive** — as small as reasonably possible, with every file's
@@ -59,15 +11,15 @@ file again on the way in. The Restore tab also has a second mode —
 any folder, through the same root/Shizuku routes, so it works
 where normal extractors cannot write.
 
-It is the sister app of **ZiiJhayHatch** (which opens ZIP files on
+It is the sister app of **Hatch by CJVFX** (which opens ZIP files on
 phones with very little free space). Same design family, same
 mascot (Bo the box), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.3 (prototype)
+- Version: 0.5 (prototype)
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- **APK size: 252,480 bytes (about 247 KB)** — plain Android
+- **APK size: 346,853 bytes (about 339 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
   closest open stand-in for Apple's SF Pro, which cannot legally
   be bundled in an Android app; see `LICENSE-Inter.txt`), plus
@@ -76,13 +28,29 @@ and you only install what you need.
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
 
+## What's new in 0.5
+
+- **The family mini mascot moves in.** Bo the box is retired as
+  the app's face: the little anime host of the CJVFX family now
+  carries a parcel in her arms — held like something precious.
+  While a pack is read, files drop into the open parcel; while
+  it is squeezed, the parcel bounces gently, she strains a
+  little, and the blue sealing tape draws itself across the lid;
+  when the job is done she jumps, proud, over the sealed parcel
+  (now with a round checked stamp). Her legs kick gently and
+  her expressions follow the job.
+- **UI polish:** the pack and file progress bars animate to
+  their values (the framework's animated setProgress), on top of
+  the springy press feedback and page slide transitions the app
+  already had.
+
 ## Why this app exists
 
 Modern Android (11+) blocks normal apps from opening
 `Android/data` and `Android/obb`, which is exactly where games keep
 their gigabytes of downloaded data. Re-downloading all of that
 after a phone reset, a phone change, or a game reinstall is slow
-and eats mobile data. ZiiJhayPack works within Android's rules to
+and eats mobile data. Pack by CJVFX works within Android's rules to
 back those folders up into a single checked file.
 
 ## How packing works
@@ -122,7 +90,7 @@ reads them with plain defaults.
 
 Most game data (OBB files, asset bundles, videos) is **already
 compressed** before it reaches your phone. No app can squeeze it
-much further, and trying only wastes time and battery. ZiiJhayPack
+much further, and trying only wastes time and battery. Pack by CJVFX
 tests each file and stores the ones that would not shrink — and it
 tells you the truth afterwards: when a pack ends up almost the same
 size as the original, the result screen says most of the game's
@@ -170,7 +138,7 @@ card carries **"Back up the current files first"**, on by
 default. When it is on and the destination folders hold files,
 the restore job first packs the **current** destination
 contents into a safety pack with the same engine (checked
-before anything proceeds), stored in a **ZiiJhayPack Backups**
+before anything proceeds), stored in a **Pack by CJVFX Backups**
 folder inside the pack folder, named with the game and the
 date ("\<Game\> backup 2026-12-05 17-30.ziijhaypack.zip"). Its
 location is printed on the result screen. Only then does the
@@ -218,7 +186,7 @@ SHA-256).
 
 The Restore tab opens with a plain choice:
 
-- **Restore a ZiiJhayPack pack** — the flow above: the pack's own
+- **Restore a Pack by CJVFX pack** — the flow above: the pack's own
   manifest drives everything, files are SHA-256-checked against
   it, and the files land exactly where the game expects them.
 - **Check a pack** — verify only. The pack is opened and every
@@ -240,7 +208,7 @@ The Restore tab opens with a plain choice:
   directory, or one streaming pass when the file cannot be read
   at random positions) and shows **what is inside**, grouped by
   folder with a summary header, folders collapsed, and a search
-  box — the same grouped list ZiiJhayHatch uses. Then the user
+  box — the same grouped list Hatch by CJVFX uses. Then the user
   picks where the files go:
   - **a game's folder** — picked from the game choices list
     (below), reached through the active way in, so extraction
@@ -262,7 +230,7 @@ The Restore tab opens with a plain choice:
   Extraction runs in the same foreground service with the same
   floating job bar, pause and resume (progress is saved per
   checked file, like a restore), and it leaves a History entry.
-  If the picked ZIP turns out to be a ZiiJhayPack pack, the app
+  If the picked ZIP turns out to be a Pack by CJVFX pack, the app
   says so and suggests Restore — but still lets the user extract
   it as plain files. The extract card carries the same "When a
   file is already there" choice as a restore (Replace all /
@@ -402,7 +370,7 @@ three ways in, each with its live status, and remembers the choice
 - **Shizuku.** No root needed. Shizuku is a free helper app the
   *user* installs (it is never bundled); while it runs, its shell
   process (the same identity `adb shell` has) is allowed into
-  Android/data and Android/obb. ZiiJhayPack binds a tiny user
+  Android/data and Android/obb. Pack by CJVFX binds a tiny user
   service there (`PrivShizukuService`, one AIDL call:
   `IPrivPipe.connect()`), which opens two pipes and runs the very
   same `PrivServer` protocol as the root helper — only the
@@ -471,12 +439,12 @@ freeze — the details text is now built off the UI thread).
 
 ## Update checks
 
-ZiiJhayPack can tell its user when a newer ZiiJhayPack exists.
+Pack by CJVFX can tell its user when a newer Pack by CJVFX exists.
 Once a day at most — the time of the last check is remembered —
 and **only while the phone is online**, the app reads the shared
-ZiiJhay catalogue (the same JSON the ZiiJhay Hub reads, served
-from the public `ZiiJhay/ziijhay-apps` GitHub repository) on a
-background thread and compares the catalogue's ZiiJhayPack entry
+CJVFX catalogue (the same JSON the CJ Hub reads, served
+from the public `ceejvfx/ceejvfx-apps` GitHub repository) on a
+background thread and compares the catalogue's Pack by CJVFX entry
 against the version installed here. Offline, the check is not
 even attempted; a failed read (the repository may not exist
 yet, or the catalogue may be malformed) is swallowed silently —
@@ -490,7 +458,7 @@ the entry's what's-new text, and it offers **Update now** and
 **Later**. The popup appears at most **once per version** (the
 showing is remembered); "Later" simply dismisses it — nothing
 is lost, because the second announcement stays behind: a card
-at the top of the Pack tab, **"Update found — ZiiJhayPack
+at the top of the Pack tab, **"Update found — Pack by CJVFX
 v\<version\>"**, the same what's-new text, and two choices. A
 found-but-not-yet-announced update also gets its popup the
 next time the app opens. If a pack, restore or extract job is
@@ -505,8 +473,8 @@ The card's two choices:
   `ApkProvider`, the same approach the Hub uses); the user
   still confirms on the installer's own screen. If the
   catalogue entry carries no download link, the button instead
-  opens the ZiiJhay Hub app — or says "Get the update from
-  ZiiJhay Hub" when the Hub is not installed.
+  opens the CJ Hub app — or says "Get the update from
+  CJ Hub" when the Hub is not installed.
   When the catalogue entry also carries the update APK's
   SHA-256 fingerprint (the optional `sha256` field), the
   downloaded file is checked against it before anything is
@@ -551,7 +519,7 @@ rules above are unaffected.
 
 ## Design
 
-Apple/iPhone feel, shared with ZiiJhayHatch: Inter type, iOS blue
+Apple/iPhone feel, shared with Hatch by CJVFX: Inter type, iOS blue
 accent (#007AFF light / #0A84FF dark), grouped background #F2F2F7
 with white cards in light mode, true-black background with
 #1C1C1E cards in dark mode, big rounded corners, grouped rows with
@@ -568,7 +536,7 @@ vectors, and Bo the box mascot is drawn in code: files dropping in
 while reading, pressing the lid down while compressing, a happy
 sweat-wipe when done, a dizzy wobble on errors. The About card
 in Settings credits the developer: "Made by Carl Justine
-Dagohoy" (ZiiJhayy).
+Dagohoy" (CJVFX).
 
 Motion is part of the design, all of it framework animators and
 transform/alpha only: buttons, rows, cards and tab items press
@@ -618,21 +586,21 @@ and the whole manual pipeline is saved as `build/manual/build.sh`
 
 ## Signing — this app's own key
 
-Carl requires ZiiJhayPack and ZiiJhayHatch to be fully separate:
+Carl requires Pack by CJVFX and Hatch by CJVFX to be fully separate:
 different packages **and different signatures**, so they install
-side by side and update independently. ZiiJhayPack is signed with
+side by side and update independently. Pack by CJVFX is signed with
 its own dedicated keystore, `signing/ziijhaypack.keystore`
 (certificate SHA-256 `E4:3E:18:88:…:91:AE:D6`, DN
-`CN=ZiiJhayPack, OU=ZiiJhayy, O=ZiiJhayy, C=PH`); credentials and
+`CN=Pack by CJVFX, OU=CJVFX, O=CJVFX, C=PH`); credentials and
 the full fingerprint are recorded in `signing/keystore-info.txt`,
 and `app/build.gradle` points both build types at it.
 
-**Keep that key.** Every future ZiiJhayPack update must be signed
+**Keep that key.** Every future Pack by CJVFX update must be signed
 with it, or Android refuses to install the update over an existing
 copy. (One consequence of switching keys: a phone that installed
 an earlier, debug-key-signed prototype build must uninstall it
 once before this build will install — signatures differ by
-design.) ZiiJhayHatch keeps its own, different key; never sign
+design.) Hatch by CJVFX keeps its own, different key; never sign
 one app with the other's key.
 
 The manifest declares `<uses-sdk android:minSdkVersion="26"
@@ -719,4 +687,4 @@ latest run: **all four PASS**):
   has no LZMA2 encoder, so this needs a carefully reviewed,
   dependency-free encoder or a different trade-off; it is not
   promised until it can be done without bloating the app.
-- A "find big game folders" helper like ZiiJhayHatch's ZIP finder.
+- A "find big game folders" helper like Hatch by CJVFX's ZIP finder.

@@ -20,12 +20,12 @@ android {
         applicationId 'com.cjd.ziijhaypack'
         minSdk 26
         targetSdk 34
-        versionCode 5
-        versionName '0.5'
+        versionCode 6
+        versionName '0.6'
     }
 
-    // ZiiJhayPack has its OWN signing key, different from
-    // ZiiJhayHatch's, so the two apps are fully separate and can be
+    // Pack by CJVFX has its OWN signing key, different from
+    // Hatch by CJVFX's, so the two apps are fully separate and can be
     // installed side by side. See signing/keystore-info.txt — that
     // key must be kept; every future update depends on it.
     signingConfigs {

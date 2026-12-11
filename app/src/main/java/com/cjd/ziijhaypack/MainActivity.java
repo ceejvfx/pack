@@ -62,7 +62,7 @@ import java.util.concurrent.Executors;
 import rikka.shizuku.Shizuku;
 
 /**
- * ZiiJhayPack's one screen: four tabs (Pack, Restore, History,
+ * Pack by CJVFX's one screen: four tabs (Pack, Restore, History,
  * Settings) under a floating frosted tab bar, a floating job bar
  * while work runs, and a full progress screen on top.
  *
@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
     private boolean progressOpen = false;
     private boolean jobBarShown = false;
 
-    // Bo holds still while the user scrolls, so scrolling stays smooth.
+    // The mascot holds still while the user scrolls, so scrolling stays smooth.
     private final Handler scrollHandler = new Handler(Looper.getMainLooper());
     private final Runnable mascotResume = () -> setMascotsScrollPaused(false);
 
@@ -377,7 +377,7 @@ public class MainActivity extends Activity {
         if (e.downloadUrl == null || e.downloadUrl.trim().isEmpty()) {
             // No link of its own: the Hub is where updates live.
             if (!UpdateChecker.openHub(this)) {
-                toast("Get the update from ZiiJhay Hub");
+                toast("Get the update from CJ Hub");
             }
             return;
         }
@@ -425,9 +425,9 @@ public class MainActivity extends Activity {
     /** The card's heading for a found update. */
     private String updateCardTitle(UpdateChecker.Entry e) {
         if (e.versionName != null && !e.versionName.trim().isEmpty()) {
-            return "Update found — ZiiJhayPack v" + e.versionName;
+            return "Update found — Pack by CJVFX v" + e.versionName;
         }
-        return "Update found — a newer ZiiJhayPack";
+        return "Update found — a newer Pack by CJVFX";
     }
 
     // ------------------------------------------------------------------
@@ -479,8 +479,8 @@ public class MainActivity extends Activity {
         if (hasNews) whats.setText(e.whatsNew);
 
         String title = e.versionName != null && !e.versionName.trim().isEmpty()
-                ? "ZiiJhayPack v" + e.versionName
-                : "ZiiJhayPack update";
+                ? "Pack by CJVFX v" + e.versionName
+                : "Pack by CJVFX update";
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(content)
@@ -516,7 +516,7 @@ public class MainActivity extends Activity {
             // No link of its own: the Hub is where updates live.
             dialog.dismiss();
             if (!UpdateChecker.openHub(this)) {
-                toast("Get the update from ZiiJhay Hub");
+                toast("Get the update from CJ Hub");
             }
             return;
         }
@@ -1037,7 +1037,7 @@ public class MainActivity extends Activity {
                     afterAccessChosen(PrivAccess.MODE_ROOT);
                 } else {
                     showTutorial(false, "Root was not found on this phone. If it is "
-                            + "rooted, open your root app and make sure ZiiJhayPack "
+                            + "rooted, open your root app and make sure Pack by CJVFX "
                             + "is not blocked, then try again. Or use Shizuku — it "
                             + "needs no root.");
                 }
@@ -1287,7 +1287,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
         } catch (Exception ignored) {
-            toast("Open Settings and allow All Files Access for ZiiJhayPack.");
+            toast("Open Settings and allow All Files Access for Pack by CJVFX.");
         }
     }
 
@@ -2274,7 +2274,7 @@ public class MainActivity extends Activity {
 
     private String destLabel() {
         String label = prefs.getString(KEY_DEST_LABEL, null);
-        return label != null ? label : "Downloads/ZiiJhayPack";
+        return label != null ? label : "Downloads/Pack";
     }
 
     private void startPack() {
@@ -2282,11 +2282,11 @@ public class MainActivity extends Activity {
         if (destKind == null) {
             if (hasAllFilesAccess()) {
                 File dir = new File(Environment.getExternalStorageDirectory(),
-                        "Download/ZiiJhayPack");
+                        "Download/Pack");
                 prefs.edit()
                         .putString(KEY_DEST_KIND, "path")
                         .putString(KEY_DEST_REF, dir.getAbsolutePath())
-                        .putString(KEY_DEST_LABEL, "Downloads/ZiiJhayPack")
+                        .putString(KEY_DEST_LABEL, "Downloads/Pack")
                         .apply();
                 destKind = "path";
             } else {
@@ -2355,11 +2355,11 @@ public class MainActivity extends Activity {
         if (destKind == null) {
             if (hasAllFilesAccess()) {
                 File dir = new File(Environment.getExternalStorageDirectory(),
-                        "Download/ZiiJhayPack");
+                        "Download/Pack");
                 prefs.edit()
                         .putString(KEY_DEST_KIND, "path")
                         .putString(KEY_DEST_REF, dir.getAbsolutePath())
-                        .putString(KEY_DEST_LABEL, "Downloads/ZiiJhayPack")
+                        .putString(KEY_DEST_LABEL, "Downloads/Pack")
                         .apply();
                 destKind = "path";
             } else {
@@ -2618,7 +2618,7 @@ public class MainActivity extends Activity {
         final String fNote = note;
         runOnUiThread(() -> {
             if (found == null) {
-                toast("This file is not a ZiiJhayPack pack.");
+                toast("This file is not a Pack by CJVFX pack.");
                 return;
             }
             restoreManifest = found;
@@ -3315,7 +3315,7 @@ public class MainActivity extends Activity {
 
     /** The "what is inside" list: folders collapsed, biggest
      *  first, files inside each folder — the same shape as
-     *  ZiiJhayHatch's list. Searching shows matching files flat. */
+     *  Hatch by CJVFX's list. Searching shows matching files flat. */
     private void renderExtractGroups(String query) {
         LinearLayout list = findViewById(R.id.listExtract);
         list.removeAllViews();
@@ -3754,7 +3754,7 @@ public class MainActivity extends Activity {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                 && pm.isIgnoringBatteryOptimizations(getPackageName())) {
-            toast("ZiiJhayPack can already run without battery limits.");
+            toast("Pack by CJVFX can already run without battery limits.");
             return;
         }
         try {
@@ -3769,7 +3769,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
         } catch (Exception ignored) {
-            toast("Open Settings, then Battery, and allow ZiiJhayPack to run without limits.");
+            toast("Open Settings, then Battery, and allow Pack by CJVFX to run without limits.");
         }
     }
 
@@ -4038,7 +4038,7 @@ public class MainActivity extends Activity {
             findViewById(R.id.groupResult).setVisibility(View.GONE);
             if (runWasGone) UiAnim.fadeIn(runGroup);
             // An open conflict question takes over the running
-            // group: the job is waiting, Bo waits with it.
+            // group: the job is waiting, the mascot waits with it.
             boolean conflict = st.conflictFile != null;
             View conflictGroup = findViewById(R.id.groupConflict);
             conflictGroup.setVisibility(conflict ? View.VISIBLE : View.GONE);

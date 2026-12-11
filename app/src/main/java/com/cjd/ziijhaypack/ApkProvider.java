@@ -10,7 +10,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Serves app files ZiiJhayPack has downloaded to the system
+ * Serves app files Pack by CJVFX has downloaded to the system
  * installer (today: this app's own update, see UpdateChecker).
  * This is the one small job a library FileProvider usually does;
  * writing it directly keeps the app free of libraries. It only

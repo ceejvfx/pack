@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the desktop proofs for ZiiJhayPack:
+# Runs the desktop proofs for Pack by CJVFX:
 #   1. TestMain        — the pack engine: pack -> verify -> restore,
 #                        every file SHA-256 identical, random file STORED.
 #   2. PrivTestMain    — the privileged access layer: a real helper

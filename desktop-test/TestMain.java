@@ -17,7 +17,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Desktop proof for the ZiiJhayPack core:
+ * Desktop proof for the Pack by CJVFX core:
  *   pack a fake game folder -> check the pack -> restore it ->
  *   every restored file must be SHA-256 identical to the original,
  *   the manifest must be present and correct, and the file full of

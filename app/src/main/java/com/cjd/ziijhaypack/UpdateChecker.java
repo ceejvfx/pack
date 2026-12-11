@@ -27,9 +27,9 @@ import java.util.Map;
 
 /**
  * The in-app update prompt. Once a day at most, and only while
- * the phone is online, the app reads the shared ZiiJhay catalogue
- * (the same JSON the ZiiJhay Hub app reads) and compares the
- * ZiiJhayPack entry in it against the copy installed here. A
+ * the phone is online, the app reads the shared CJVFX catalogue
+ * (the same JSON the CJ Hub app reads) and compares the
+ * Pack by CJVFX entry in it against the copy installed here. A
  * newer version becomes a card on the Pack tab: what is new, a
  * "Download and install" button (the APK is fetched, then handed
  * to the system installer — the user still confirms there), and
@@ -61,11 +61,17 @@ import java.util.Map;
  */
 public final class UpdateChecker {
 
-    /** The shared catalogue of every ZiiJhay app: package name,
+    /** The shared catalogue of every CJVFX app: package name,
      *  version code, what's-new text and APK download URL per app.
      *  The one place this URL lives. */
+    /** Primary catalogue home (the CJVFX account). */
     public static final String CATALOGUE_URL =
-            "https://raw.githubusercontent.com/ZiiJhay/ziijhay-apps/main/catalogue.json";
+            "https://raw.githubusercontent.com/ceejvfx/ceejvfx-apps/main/catalogue.json";
+
+    /** Fallback catalogue home (the pre-rebrand account), tried
+     *  whenever the primary cannot be read. */
+    public static final String CATALOGUE_URL_FALLBACK =
+            "https://raw.githubusercontent.com/ziijhayvfx/ziijhay-apps/main/catalogue.json";
 
     /** The sister Hub app, offered when a catalogue entry names a
      *  newer version but carries no download link of its own. */
@@ -193,6 +199,7 @@ public final class UpdateChecker {
         prefs.edit().putLong(KEY_LAST_CHECK, now).apply();
 
         String body = fetch(CATALOGUE_URL);
+        if (body == null) body = fetch(CATALOGUE_URL_FALLBACK);
         if (body == null) return RESULT_FAILED;
         Entry found = entryFor(body, ctx.getPackageName());
         if (found == null) return RESULT_FAILED;
@@ -284,8 +291,8 @@ public final class UpdateChecker {
                                           final Progress progress) {
         Thread t = new Thread(() -> {
             File dir = ApkProvider.downloadDir(act);
-            File target = new File(dir, "ziijhaypack-update.apk");
-            File part = new File(dir, "ziijhaypack-update.apk.part");
+            File target = new File(dir, "cjpack-update.apk");
+            File part = new File(dir, "cjpack-update.apk.part");
             HttpURLConnection conn = null;
             boolean ok = false;
             String fail = "The download did not finish. Check your connection and try again.";
@@ -340,7 +347,7 @@ public final class UpdateChecker {
                     if (launchInstaller(act, target)) {
                         progress.onInstallLaunched();
                     } else {
-                        progress.onFailed("Allow ZiiJhayPack to install apps, "
+                        progress.onFailed("Allow Pack by CJVFX to install apps, "
                                 + "then tap Download and install again.");
                     }
                 } else {
@@ -380,7 +387,7 @@ public final class UpdateChecker {
     // The Hub fallback (an entry with no download link of its own)
     // ------------------------------------------------------------------
 
-    /** Opens the ZiiJhay Hub app if it is on this phone. */
+    /** Opens the CJ Hub app if it is on this phone. */
     public static boolean openHub(Context ctx) {
         Intent intent = ctx.getPackageManager().getLaunchIntentForPackage(HUB_PACKAGE);
         if (intent == null) return false;

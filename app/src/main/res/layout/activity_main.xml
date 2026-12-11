@@ -29,7 +29,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ZiiJhayPack"
+                    android:text="Pack by CJVFX"
                     android:textColor="?attr/appInk"
                     android:textSize="34sp"
                     android:textStyle="bold" />
@@ -530,7 +530,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="To open folders directly, ZiiJhayPack needs All Files Access. Tap the button, find ZiiJhayPack in the list, and turn it on. Then come back here."
+                        android:text="To open folders directly, Pack by CJVFX needs All Files Access. Tap the button, find Pack by CJVFX in the list, and turn it on. Then come back here."
                         android:textColor="?attr/appWarnInk"
                         android:textSize="14sp" />
 
@@ -1322,7 +1322,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Restore a ZiiJhayPack pack"
+                            android:text="Restore a Pack by CJVFX pack"
                             android:textColor="?attr/appInk"
                             android:textSize="16sp" />
 
@@ -1570,7 +1570,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="The files that are there now are packed into a safety pack first, in a ZiiJhayPack Backups folder. If that backup cannot be made, nothing is put back."
+                                android:text="The files that are there now are packed into a safety pack first, in a Pack by CJVFX Backups folder. If that backup cannot be made, nothing is put back."
                                 android:textColor="?attr/appInkSoft"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -1818,7 +1818,7 @@
                         android:layout_marginTop="6dp"
                         android:background="@drawable/warn_bg"
                         android:padding="10dp"
-                        android:text="This ZIP is a ZiiJhayPack pack. Restoring it instead puts every file back in the right game folder, checked. You can still extract it here as plain files."
+                        android:text="This ZIP is a Pack by CJVFX pack. Restoring it instead puts every file back in the right game folder, checked. You can still extract it here as plain files."
                         android:textColor="?attr/appWarnInk"
                         android:textSize="13sp"
                         android:visibility="gone" />
@@ -2293,7 +2293,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="How ZiiJhayPack gets into Android/data and Android/obb when you pack or restore a game."
+                        android:text="How Pack by CJVFX gets into Android/data and Android/obb when you pack or restore a game."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -2534,7 +2534,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Some phones stop apps in the background to save battery. If a big pack stops when you leave the app, allow ZiiJhayPack to run without battery limits."
+                        android:text="Some phones stop apps in the background to save battery. If a big pack stops when you leave the app, allow Pack by CJVFX to run without battery limits."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -2572,7 +2572,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="ZiiJhayPack 0.3\nPack a game's files into one checked file, share it, and put the files back later — no need to download gigabytes again.\n\nSister app: ZiiJhayHatch opens ZIP files on phones with very little free space."
+                        android:text="Pack by CJVFX 0.3\nPack a game's files into one checked file, share it, and put the files back later — no need to download gigabytes again.\n\nSister app: Hatch by CJVFX opens ZIP files on phones with very little free space."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -2609,7 +2609,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="ZiiJhayy"
+                            android:text="CJVFX"
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -3173,7 +3173,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Shizuku is a free helper app. While it is running, it lets ZiiJhayPack open game folders — no root needed. You only need to start it again after the phone restarts."
+                    android:text="Shizuku is a free helper app. While it is running, it lets Pack by CJVFX open game folders — no root needed. You only need to start it again after the phone restarts."
                     android:textColor="?attr/appInkSoft"
                     android:textSize="15sp" />
 
@@ -3405,7 +3405,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="If this phone is rooted — for example with Magisk — ZiiJhayPack can open game folders directly. Nothing on your phone is changed; the app only reads and writes the game folders you pick."
+                    android:text="If this phone is rooted — for example with Magisk — Pack by CJVFX can open game folders directly. Nothing on your phone is changed; the app only reads and writes the game folders you pick."
                     android:textColor="?attr/appInkSoft"
                     android:textSize="15sp" />
 
@@ -3456,7 +3456,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginLeft="12dp"
                         android:layout_weight="1"
-                        android:text="Your root app will ask if ZiiJhayPack may use root. On Magisk, the question pops up by itself."
+                        android:text="Your root app will ask if Pack by CJVFX may use root. On Magisk, the question pops up by itself."
                         android:textColor="?attr/appInk"
                         android:textSize="16sp" />
                 </LinearLayout>

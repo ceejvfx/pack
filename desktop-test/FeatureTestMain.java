@@ -84,7 +84,7 @@ public class FeatureTestMain {
 
         // A pack made before these fields existed: no packName,
         // no gameVersion keys at all.
-        String oldJson = "{\"app\":\"ZiiJhayPack\",\"version\":1,\"created\":1,"
+        String oldJson = "{\"app\":\"Pack by CJVFX\",\"version\":1,\"created\":1,"
                 + "\"kind\":\"obb\",\"package\":\"com.example.game\","
                 + "\"sourceName\":\"Example Game\",\"files\":[]}";
         PackManifest old = PackManifest.fromJson(oldJson);

@@ -491,7 +491,7 @@ public class PackService extends Service {
         if (manifest == null) {
             manifest = packer.readManifest(opener);
             if (manifest == null) {
-                throw new IOException("This file does not look like a ZiiJhayPack pack.");
+                throw new IOException("This file does not look like a Pack by CJVFX pack.");
             }
             job.manifest = manifest;
             job.save(this);
@@ -572,7 +572,7 @@ public class PackService extends Service {
         if (manifest == null) {
             manifest = packer.readManifest(opener);
             if (manifest == null) {
-                throw new IOException("This file does not look like a ZiiJhayPack pack.");
+                throw new IOException("This file does not look like a Pack by CJVFX pack.");
             }
             job.manifest = manifest;
             job.save(this);
@@ -950,7 +950,7 @@ public class PackService extends Service {
         return base + " backup " + date + ".ziijhaypack.zip";
     }
 
-    /** Where a safety-backup pack is written: the "ZiiJhayPack
+    /** Where a safety-backup pack is written: the "Pack by CJVFX
      *  Backups" folder inside the user's pack folder, or the
      *  app's own folder when that cannot be reached. */
     private final class BackupOut {
@@ -999,24 +999,24 @@ public class PackService extends Service {
         BackupOut out = new BackupOut();
         try {
             if ("path".equals(destKind) && destRef != null && !destRef.isEmpty()) {
-                File dir = new File(destRef, "ZiiJhayPack Backups");
+                File dir = new File(destRef, "Pack Backups");
                 if (!dir.exists()) dir.mkdirs();
                 out.file = new File(dir, fileName);
                 out.display = (destLabel != null && !destLabel.isEmpty()
-                        ? destLabel : destRef) + "/ZiiJhayPack Backups/" + fileName;
+                        ? destLabel : destRef) + "/Pack Backups/" + fileName;
                 return out;
             }
             if ("saf-tree".equals(destKind) && destRef != null && !destRef.isEmpty()) {
                 Uri docUri = Uri.parse(destRef);
                 SafTree tree = treeOf(docUri);
                 String rootId = DocumentsContract.getDocumentId(docUri);
-                String backupsId = tree.ensureDir(rootId, "ZiiJhayPack Backups");
+                String backupsId = tree.ensureDir(rootId, "Pack Backups");
                 out.tree = tree;
                 out.parentDocId = backupsId;
                 out.uri = tree.createFile(backupsId, fileName);
                 out.display = (destLabel != null && !destLabel.isEmpty()
                         ? destLabel : "the pack folder")
-                        + "/ZiiJhayPack Backups/" + fileName;
+                        + "/Pack Backups/" + fileName;
                 return out;
             }
         } catch (Exception ignored) {
@@ -1024,10 +1024,10 @@ public class PackService extends Service {
         }
         File base = getExternalFilesDir(null);
         if (base == null) base = getFilesDir();
-        File dir = new File(base, "ZiiJhayPack Backups");
+        File dir = new File(base, "Pack Backups");
         if (!dir.exists()) dir.mkdirs();
         out.file = new File(dir, fileName);
-        out.display = "ZiiJhayPack Backups/" + fileName + " (in the app's folder)";
+        out.display = "Pack Backups/" + fileName + " (in the app's folder)";
         return out;
     }
 

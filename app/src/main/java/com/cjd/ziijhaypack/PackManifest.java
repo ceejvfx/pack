@@ -9,7 +9,7 @@ import java.util.Map;
  * its files belong, and a check value (SHA-256) for every file.
  *
  * It is stored in the archive as "ziijhaypack-manifest.json" so any
- * copy of ZiiJhayPack can open the pack, know where the files go,
+ * copy of Pack by CJVFX can open the pack, know where the files go,
  * and prove nothing was damaged on the way.
  *
  * kind is one of:
@@ -23,7 +23,7 @@ import java.util.Map;
  */
 public final class PackManifest {
 
-    public static final String APP_NAME = "ZiiJhayPack";
+    public static final String APP_NAME = "Pack by CJVFX";
     public static final int FORMAT_VERSION = 1;
     public static final String ENTRY_NAME = "ziijhaypack-manifest.json";
 
@@ -154,7 +154,7 @@ public final class PackManifest {
         if (o == null) throw new IllegalArgumentException("Pack list is not an object");
         String app = MiniJson.asString(o.get("app"), "");
         if (!APP_NAME.equals(app)) {
-            throw new IllegalArgumentException("Not a ZiiJhayPack list");
+            throw new IllegalArgumentException("Not a Pack by CJVFX list");
         }
         PackManifest m = new PackManifest();
         m.createdEpochMs = MiniJson.asLong(o.get("created"), 0);

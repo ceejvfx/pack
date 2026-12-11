@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * A tiny JSON writer/reader, just big enough for the pack list that
- * lives inside every ZiiJhayPack archive. Pure Java, no libraries —
+ * lives inside every Pack by CJVFX archive. Pure Java, no libraries —
  * the same code runs in the app and in the desktop proof.
  *
  * parse() returns LinkedHashMap / ArrayList / String / Long / Double /

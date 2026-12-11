@@ -20,10 +20,10 @@ import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
 
 /**
- * Reads and extracts ZIP files that were NOT made by ZiiJhayPack —
+ * Reads and extracts ZIP files that were NOT made by Pack by CJVFX —
  * any ZIP, from anyone (a game-data ZIP a friend shared, a download,
  * anything). This is the second way the Restore tab unpacks things,
- * next to putting a ZiiJhayPack pack back through its list.
+ * next to putting a Pack by CJVFX pack back through its list.
  *
  * The table of contents (the "catalog") is read from the ZIP's
  * central directory when the archive can be read at random access

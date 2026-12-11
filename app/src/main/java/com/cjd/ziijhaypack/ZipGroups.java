@@ -10,7 +10,7 @@ import java.util.Map;
  * Groups a flat ZIP file list by folder, so the screens can show a
  * short summary plus collapsible folders instead of one endless
  * list of full paths (a game ZIP can hold tens of thousands of
- * files). This is the same grouped-list pattern ZiiJhayHatch uses
+ * files). This is the same grouped-list pattern Hatch by CJVFX uses
  * for its "What is inside" list, ported to this app.
  *
  * Pure Java with no Android classes, so the grouping can be tested

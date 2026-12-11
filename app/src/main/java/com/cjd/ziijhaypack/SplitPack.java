@@ -126,7 +126,7 @@ public final class SplitPack {
 
         public String toText() {
             StringBuilder b = new StringBuilder();
-            b.append("ZiiJhayPack split pack\n");
+            b.append("Pack by CJVFX split pack\n");
             b.append("name: ").append(name).append('\n');
             b.append("base: ").append(base).append('\n');
             b.append("total: ").append(totalBytes).append('\n');
@@ -143,7 +143,7 @@ public final class SplitPack {
             boolean header = false;
             for (String line : text.split("\n")) {
                 line = line.trim();
-                if (line.equals("ZiiJhayPack split pack")) {
+                if (line.equals("Pack by CJVFX split pack")) {
                     header = true;
                 } else if (line.startsWith("name: ")) {
                     idx.name = line.substring(6).trim();

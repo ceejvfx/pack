@@ -417,7 +417,7 @@ public final class Packer {
         CheckResult result = new CheckResult();
         PackManifest manifest = readManifest(opener);
         if (manifest == null) {
-            result.problems.add("This file has no ZiiJhayPack list inside.");
+            result.problems.add("This file has no Pack by CJVFX list inside.");
             result.ok = false;
             return result;
         }

@@ -7,7 +7,7 @@ import android.content.pm.PackageManager;
 import rikka.shizuku.Shizuku;
 
 /**
- * Keeps track of HOW ZiiJhayPack reaches game folders, and hands
+ * Keeps track of HOW Pack by CJVFX reaches game folders, and hands
  * out the matching {@link PrivBackend}.
  *
  * The user picks one mode on the access screen; it is remembered:
