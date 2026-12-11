@@ -1,5 +1,49 @@
 # ZiiJhayPack
 
+Pack a game's data and OBB folders into one verified archive for sharing — and restore it exactly, without re-downloading gigabytes.
+
+<img src="docs/screenshot-1.png" alt="ZiiJhayPack pack screen" width="260">
+<img src="docs/screenshot-2.png" alt="ZiiJhayPack restore screen" width="260">
+
+## Features
+
+- **One archive for a whole game** — packs `Android/data` and `Android/obb` (or any folder) into a single maximally compressed archive.
+- **SHA-256 manifest** — every file is hashed when packed and verified again on restore, so a corrupted pack is caught, not silently installed.
+- **Verified restore** into the correct folders, with a **game-version guard** so a pack is not restored over the wrong game version.
+- **Backup before restore** (on by default) — your current files are backed up before anything is overwritten.
+- **Conflict handling your way** — Replace all, Skip all, or Ask me; skipped files are honestly reported as not checked.
+- **Split packs** (`.001`, `.002`, ...) with a parts index, for sharing through services with file-size limits.
+- **Batch packing** of several games as a queue, **Fast / Smallest** packing styles, and an editable pack name/label stored in the manifest.
+- **Check a pack** — verify-only mode that proves a pack is intact without restoring it.
+- **Extract any ZIP** to a game folder or any folder, through the same access routes, with the source ZIP left untouched.
+- **Game picker** listing installed apps that actually have data/OBB files, largest first, with search and per-option (OBB / Data / Both) sizes.
+
+## How it works
+
+Pick a game (or a folder), choose OBB, Data, or both, and Pack writes one archive plus a manifest recording every file's path, size, and SHA-256 hash. On restore, each file is written back to its original folder and its hash is checked again — the restore only reports success for files that verified. If something already exists at the destination, your chosen conflict rule decides what happens, and your current files can be backed up first.
+
+## Requirements
+
+- Android 8.0 or newer.
+- **Root or Shizuku** for packing/restoring protected `Android/data` and `Android/obb` folders on newer Android versions (the system folder picker refuses those grants) — the app includes in-app tutorials for both. A normal-folder (SAF) mode works without root for regular folders.
+
+## Download
+
+Get ZiiJhayPack through **ZiiJhay Hub**, or directly from the public releases catalogue:
+<https://github.com/ziijhayvfx/ziijhay-apps>
+
+Downloads there are SHA-256 verified by the Hub before install.
+
+## Credit
+
+Made by Carl Justine Dagohoy / ZiiJHayy
+
+---
+
+## Development notes & changelog
+
+The original project notes follow, preserved in full.
+
 An original, lightweight Android app that packs a game's files into
 **one archive** — as small as reasonably possible, with every file's
 integrity verified — so the pack can be shared or uploaded and the
