@@ -323,6 +323,16 @@ public class MainActivity extends Activity {
         // only, silent either way (see UpdateChecker). The card
         // refreshes from what the check stored, and a fresh find
         // also gets its one popup.
+        setupLessScrolling(new int[]{R.id.btnStartPack,
+                R.id.btnStartRestore, R.id.btnStartExtract,
+                R.id.btnStartVerify, R.id.btnScopeContinue,
+                R.id.btnStartBatch, R.id.btnPackGameMain,
+                R.id.btnBrowseUse});
+        wireToggle(R.id.btnTogglePackOptions, R.id.boxPackOptions,
+                "More options \u2014 style and split",
+                "Hide options");
+        wireToggle(R.id.btnToggleExtract, R.id.boxExtract,
+                "Show files inside", "Hide files inside");
         UpdateChecker.maybeCheck(this, () -> runOnUiThread(() -> {
             refreshUpdateCard();
             maybeShowUpdatePopup();
@@ -391,19 +401,13 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
 
     private static final String WHATS_NEW_TEXT =
-            "Easier to start: a short welcome guide explains packing, "
-            + "restoring and the ways in (Shizuku, Root, or a folder "
-            + "you allow) in plain words. Read it any time in "
-            + "Settings, under Help.\n\n"
-            + "Pack a game is now one tap on the Pack tab, and Pack "
-            + "remembers your way in, so returning users go straight "
-            + "to the game list.\n\n"
-            + "Empty screens now offer a next step: no history, no "
-            + "games found and empty folders all show what to tap "
-            + "next instead of stopping.\n\n"
-            + "One name everywhere: the folder picker way in is now "
-            + "called \"Folder you allow\". History shows Today and "
-            + "Yesterday.\n\n"
+            "Less scrolling: the main screens fit better, the main "
+            + "button stays within reach at the bottom, and style / "
+            + "split options and long file lists stay folded until "
+            + "you open them.\n\n"
+            + "All the help now lives inside the Help button (Pack "
+            + "tab and Settings) instead of spread over the main "
+            + "screens.\n\n"
             + "Works offline \u2014 online just makes it better.";
 
     private int currentVersionCode() {
@@ -441,7 +445,7 @@ public class MainActivity extends Activity {
     private void showGuide(boolean firstRun) {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(firstRun ? "Welcome to Pack by CJVFX"
-                        : "How Pack works")
+                        : "Help")
                 .setMessage(GuideLogic.HELP_TEXT)
                 .setPositiveButton("Pack a game", (d, w) -> {
                     selectTab(TAB_PACK);
@@ -2235,7 +2239,7 @@ public class MainActivity extends Activity {
             row.setTextSize(16);
             row.setClickable(true);
             row.setFocusable(true);
-            row.setPadding(0, dp(11), 0, dp(11));
+            row.setPadding(0, dp(8), 0, dp(8));
             row.setOnClickListener(v -> openBrowser(d));
             UiAnim.pressable(row);
             list.addView(row);
@@ -2249,7 +2253,7 @@ public class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setClickable(true);
             row.setFocusable(true);
-            row.setPadding(0, dp(11), 0, dp(11));
+            row.setPadding(0, dp(8), 0, dp(8));
             TextView name = new TextView(this);
             name.setText(z.getName());
             name.setTextColor(colorAttr(R.attr.appInk));
@@ -4151,8 +4155,6 @@ public class MainActivity extends Activity {
                 });
         findViewById(R.id.btnHelpGuide)
                 .setOnClickListener(v -> showGuide(false));
-        findViewById(R.id.btnHelpWelcome)
-                .setOnClickListener(v -> showGuide(true));
         findViewById(R.id.btnWhatsNew).setOnClickListener(v -> showWhatsNew());
         findViewById(R.id.btnCopyCrash).setOnClickListener(v -> copyCrashReport());
         findViewById(R.id.btnCloudSaveCopy).setOnClickListener(v -> {
@@ -4355,7 +4357,7 @@ public class MainActivity extends Activity {
         for (HistoryStore.Item item : items) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, dp(12), 0, dp(12));
+            row.setPadding(0, dp(8), 0, dp(8));
             TextView title = new TextView(this);
             title.setText(("pack".equals(item.type) ? "Packed · "
                     : "extract".equals(item.type) ? "Extracted · "
@@ -5207,6 +5209,80 @@ public class MainActivity extends Activity {
             lp.setBlurBehindRadius(60);
             dialog.getWindow().setAttributes(lp);
         }
+    }
+
+
+    // Less scrolling (v0.11): a sticky copy of the main button
+    // appears above the tab bar whenever the real main button is
+    // below the fold, so the next step is always one tap away.
+    // It mirrors the real button's text/enabled state and simply
+    // presses it. Expandable sections keep long lists and
+    // secondary options folded until asked for.
+    private Button stickyPrimary;
+    private Button stickyTarget;
+    private final Handler stickyHandler =
+            new Handler(Looper.getMainLooper());
+    private final Runnable stickyTick = new Runnable() {
+        @Override public void run() {
+            refreshStickyPrimary();
+            stickyHandler.postDelayed(this, 350);
+        }
+    };
+
+    private void setupLessScrolling(int[] primaryIds) {
+        stickyPrimary = findViewById(R.id.btnStickyPrimary);
+        stickyPrimary.setOnClickListener(v -> {
+            if (stickyTarget != null && stickyTarget.isShown()) {
+                stickyTarget.performClick();
+            }
+        });
+        stickyPrimary.setTag(primaryIds);
+        stickyHandler.post(stickyTick);
+    }
+
+    private void refreshStickyPrimary() {
+        if (stickyPrimary == null) return;
+        View job = findViewById(R.id.jobBar);
+        if (job != null && job.getVisibility() == View.VISIBLE) {
+            stickyPrimary.setVisibility(View.GONE);
+            return;
+        }
+        int rootH = findViewById(android.R.id.content).getHeight();
+        if (rootH <= 0) return;
+        int fold = rootH - dp(176);
+        Button best = null;
+        int bestTop = Integer.MAX_VALUE;
+        int[] loc = new int[2];
+        for (int id : (int[]) stickyPrimary.getTag()) {
+            View v = findViewById(id);
+            if (!(v instanceof Button) || !v.isShown()) continue;
+            v.getLocationOnScreen(loc);
+            if (loc[1] >= fold && loc[1] < bestTop) {
+                best = (Button) v;
+                bestTop = loc[1];
+            }
+        }
+        if (best == null) {
+            stickyTarget = null;
+            stickyPrimary.setVisibility(View.GONE);
+            return;
+        }
+        stickyTarget = best;
+        stickyPrimary.setText(best.getText());
+        stickyPrimary.setEnabled(best.isEnabled());
+        stickyPrimary.setVisibility(View.VISIBLE);
+    }
+
+    private void wireToggle(int buttonId, int boxId,
+                            String showText, String hideText) {
+        Button btn = findViewById(buttonId);
+        View box = findViewById(boxId);
+        if (btn == null || box == null) return;
+        btn.setOnClickListener(v -> {
+            boolean show = box.getVisibility() != View.VISIBLE;
+            box.setVisibility(show ? View.VISIBLE : View.GONE);
+            btn.setText(show ? hideText : showText);
+        });
     }
 
     private int dp(int value) {
