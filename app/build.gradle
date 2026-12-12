@@ -20,8 +20,8 @@ android {
         applicationId 'com.cjd.ziijhaypack'
         minSdk 26
         targetSdk 34
-        versionCode 12
-        versionName '0.12'
+        versionCode 14
+        versionName '0.14'
     }
 
     // Pack by CJVFX has its OWN signing key, different from

@@ -2931,6 +2931,17 @@
                         android:textSize="15sp"
                         android:visibility="gone" />
 
+                    <Button
+                        android:id="@+id/btnReportProblem"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/btn_soft"
+                        android:text="Report a problem"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
+
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

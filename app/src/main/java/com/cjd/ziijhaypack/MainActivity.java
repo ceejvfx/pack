@@ -413,6 +413,7 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .create();
+        makeDismissible(dialog);
         blurBehind(dialog);
         trackDialog(dialog);
         dialog.show();
@@ -423,18 +424,14 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
 
     private static final String WHATS_NEW_TEXT =
-            "The Back button now goes back inside the app: dialogs, "
-            + "folders, steps and tabs step back one at a time, and "
-            + "only the Pack tab exits (press Back twice). Back "
-            + "never stops a running job — it just puts the "
-            + "progress screen away.\n\n"
-            + "Less scrolling: the main screens fit better, the main "
-            + "button stays within reach at the bottom, and style / "
-            + "split options and long file lists stay folded until "
-            + "you open them.\n\n"
-            + "All the help now lives inside the Help button (Pack "
-            + "tab and Settings) instead of spread over the main "
-            + "screens.\n\n"
+            "Report a problem, right inside Pack: Settings "
+            + "\u2192 About \u2192 Report a problem. Write "
+            + "what happened, attach a screenshot if you like, "
+            + "and your own email app opens with the app and "
+            + "device details filled in \u2014 you review it "
+            + "and only you press Send. No account, no server. "
+            + "Offline is fine: drafts are saved on your "
+            + "phone.\n\n"
             + "Works offline \u2014 online just makes it better.";
 
     private int currentVersionCode() {
@@ -473,7 +470,7 @@ public class MainActivity extends Activity {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(firstRun ? "Welcome to Pack by CJVFX"
                         : "Help")
-                .setMessage(GuideLogic.HELP_TEXT)
+                .setView(scrollableDialogBody(GuideLogic.HELP_TEXT))
                 .setPositiveButton("Pack a game", (d, w) -> {
                     selectTab(TAB_PACK);
                     chooseGameSource();
@@ -482,6 +479,7 @@ public class MainActivity extends Activity {
                 .create();
         dialog.setOnDismissListener(d ->
                 prefs.edit().putBoolean(KEY_GUIDE_SEEN, true).apply());
+        makeDismissible(dialog);
         blurBehind(dialog);
         trackDialog(dialog);
         dialog.show();
@@ -496,9 +494,10 @@ public class MainActivity extends Activity {
         }
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("What's new in " + version)
-                .setMessage(WHATS_NEW_TEXT)
+                .setView(scrollableDialogBody(WHATS_NEW_TEXT))
                 .setPositiveButton("Nice", null)
                 .create();
+        makeDismissible(dialog);
         blurBehind(dialog);
         trackDialog(dialog);
         dialog.show();
@@ -509,9 +508,9 @@ public class MainActivity extends Activity {
         if (report == null) return false;
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Pack crashed last time")
-                .setMessage("Sorry about that. A crash report was saved on "
+                .setView(scrollableDialogBody("Sorry about that. A crash report was saved on "
                         + "this phone only. Copy it and send it to the "
-                        + "developer if you like — nothing is sent by itself.")
+                        + "developer if you like — nothing is sent by itself."))
                 .setPositiveButton("Copy report", (d, w) -> copyCrashReport())
                 .setNeutralButton("Delete report", (d, w) -> {
                     CrashReport.clear(this);
@@ -519,6 +518,7 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton("Later", null)
                 .create();
+        makeDismissible(dialog);
         blurBehind(dialog);
         trackDialog(dialog);
         dialog.show();
@@ -712,6 +712,7 @@ public class MainActivity extends Activity {
         TextView whats = content.findViewById(R.id.tvPopupWhatsNew);
         whats.setVisibility(hasNews ? View.VISIBLE : View.GONE);
         if (hasNews) whats.setText(e.whatsNew);
+        scrollPopupWhatsNew(content, whats);
 
         String title = e.versionName != null && !e.versionName.trim().isEmpty()
                 ? "Pack by CJVFX v" + e.versionName
@@ -725,6 +726,7 @@ public class MainActivity extends Activity {
         dialog.setOnDismissListener(d -> {
             if (updateDialog == dialog) updateDialog = null;
         });
+        makeDismissible(dialog);
         blurBehind(dialog);
         updateDialog = dialog;
         trackDialog(dialog);
@@ -794,7 +796,7 @@ public class MainActivity extends Activity {
                 nowBtn.setEnabled(true);
                 nowBtn.setText("Update now");
                 laterBtn.setEnabled(true);
-                dialog.setCancelable(true);
+                makeDismissible(dialog);
             }
 
             @Override
@@ -4167,7 +4169,7 @@ public class MainActivity extends Activity {
     private void confirmDropJob() {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Start over?")
-                .setMessage("The saved progress for the stopped job will be thrown away.")
+                .setView(scrollableDialogBody("The saved progress for the stopped job will be thrown away."))
                 .setNegativeButton("Keep it", null)
                 .setPositiveButton("Start over", (d, w) -> {
                     PackJobState.clearSaved(this);
@@ -4175,6 +4177,7 @@ public class MainActivity extends Activity {
                     refreshResumeCards();
                 })
                 .create();
+        makeDismissible(dialog);
         blurBehind(dialog);
         trackDialog(dialog);
         dialog.show();
@@ -4237,6 +4240,10 @@ public class MainActivity extends Activity {
                 .setOnClickListener(v -> showGuide(false));
         findViewById(R.id.btnWhatsNew).setOnClickListener(v -> showWhatsNew());
         findViewById(R.id.btnCopyCrash).setOnClickListener(v -> copyCrashReport());
+        findViewById(R.id.btnReportProblem).setOnClickListener(v -> {
+            Haptics.tick(v);
+            FeedbackReport.show(this, "Pack by CJVFX");
+        });
         findViewById(R.id.btnCloudSaveCopy).setOnClickListener(v -> {
             Haptics.tick(v);
             launchCloudPick(REQ_CLOUD_PICK);
@@ -4465,13 +4472,14 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnClearHistory).setOnClickListener(v -> {
             AlertDialog dialog = new AlertDialog.Builder(this)
                     .setTitle("Clear history?")
-                    .setMessage("This only clears the list. Your pack files stay where they are.")
+                    .setView(scrollableDialogBody("This only clears the list. Your pack files stay where they are."))
                     .setNegativeButton("Keep", null)
                     .setPositiveButton("Clear", (d, w) -> {
                         HistoryStore.clear(this);
                         refreshHistory();
                     })
                     .create();
+            makeDismissible(dialog);
             blurBehind(dialog);
             trackDialog(dialog);
             dialog.show();
@@ -5380,6 +5388,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (FeedbackReport.handleActivityResult(
+                this, requestCode, resultCode, data)) return;
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == REQ_PICK_PACK) {
             if (data.getData() != null) onPackPicked(data.getData());
@@ -5575,6 +5585,57 @@ public class MainActivity extends Activity {
         View target = findViewById(viewId);
         View scroll = findViewById(R.id.scrollMain);
         scroll.post(() -> ((android.widget.ScrollView) scroll).smoothScrollTo(0, target.getTop()));
+    }
+
+    /** A ScrollView whose height never passes ~58% of the
+     *  screen, so a long dialog body scrolls inside its card
+     *  instead of pushing the title/buttons off screen. */
+    private ScrollView cappedScrollView() {
+        return new ScrollView(this) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                int max = (int) (getResources().getDisplayMetrics()
+                        .heightPixels * 0.58f);
+                super.onMeasure(widthSpec, View.MeasureSpec
+                        .makeMeasureSpec(max, View.MeasureSpec.AT_MOST));
+            }
+        };
+    }
+
+    /** Long dialog text in a capped ScrollView; the dialog's
+     *  own title and buttons stay pinned and visible. */
+    private View scrollableDialogBody(CharSequence body) {
+        ScrollView scroll = cappedScrollView();
+        TextView text = new TextView(this);
+        text.setText(body);
+        text.setTextSize(15);
+        text.setTextColor(colorAttr(R.attr.appInkSoft));
+        text.setPadding(dp(24), dp(6), dp(24), dp(8));
+        scroll.addView(text);
+        return scroll;
+    }
+
+    /** Update popup: only the what's-new text scrolls (capped);
+     *  label, download progress and status stay pinned below
+     *  it, and the dialog buttons stay on screen. */
+    private void scrollPopupWhatsNew(View content, TextView whats) {
+        if (!(content instanceof LinearLayout)) return;
+        LinearLayout box = (LinearLayout) content;
+        int index = box.indexOfChild(whats);
+        if (index < 0) return;
+        box.removeView(whats);
+        ScrollView scroll = cappedScrollView();
+        scroll.addView(whats);
+        box.addView(scroll, index, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** Every dialog can be left the same ways: its button,
+     *  Back, or a tap outside. */
+    private void makeDismissible(AlertDialog dialog) {
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
     }
 
     private void blurBehind(AlertDialog dialog) {

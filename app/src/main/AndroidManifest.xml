@@ -110,6 +110,15 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <!-- Serves the optional screenshot attached to a
+             "Report a problem" report to the user's own
+             email/share app. Not exported; read grant per file. -->
+        <provider
+            android:name=".FeedbackProvider"
+            android:authorities="${applicationId}.feedbackprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- Shizuku: delivers Shizuku's binder to this app, so the
              Shizuku access mode (PrivShizukuService, run by Shizuku
              as a user service in its shell process) can be reached.

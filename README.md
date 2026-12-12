@@ -17,7 +17,7 @@ mascot (the CJVFX mini mascot), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.12
+- Version: 0.14
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 - **APK size: 536,487 bytes (about 524 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
@@ -27,6 +27,17 @@ and you only install what you need.
   (dev.rikka.shizuku 13.1.5, MIT), which powers the Shizuku
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
+
+## What's new in 0.14
+
+In-app **Report a problem** (Settings → About): write what happened, optionally attach a screenshot, and your own email app opens addressed to the developer with the app/version/device/Android details filled in — you review everything and only you press Send. No account, no server. Offline is fine: drafts auto-save and a queued copy stays on your phone until you clear it; Share works as a fallback.
+
+## What's new in 0.13
+
+- **Dialogs always fit**: Help, What's new, crash and update
+  cards scroll their text inside the card (capped at about
+  58% of the screen), so the title and buttons always stay
+  on screen. Back or a tap outside closes them.
 
 ## What's new in 0.12
 
