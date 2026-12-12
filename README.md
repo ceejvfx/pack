@@ -17,7 +17,7 @@ mascot (the CJVFX mini mascot), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.10
+- Version: 0.11
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 - **APK size: 536,487 bytes (about 524 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
@@ -27,6 +27,18 @@ and you only install what you need.
   (dev.rikka.shizuku 13.1.5, MIT), which powers the Shizuku
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
+
+## What's new in 0.11
+
+- **Less scrolling.** Smaller hero, tighter cards and rows,
+  packing style / split folded behind More options, the extract
+  file list folded behind Show files inside, and a sticky main
+  button above the tab bar whenever the real one is below the
+  fold.
+- **Help in one place.** All guide/help text now lives inside the
+  single Help button (Pack tab and Settings); main screens keep
+  only tiny hints. First-run welcome unchanged (once,
+  dismissible).
 
 ## What's new in 0.10
 
