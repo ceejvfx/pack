@@ -14,6 +14,8 @@
 #                        stops at the bad file; and a game living in
 #                        obb AND data packs into one archive and
 #                        restores into both halves.
+#   5. GuideTestMain   — the 0.10 user-friendly pass: guide
+#                        decision, fast path, empty states.
 #   4. FeatureTestMain — the seven added features at engine
 #                        level: manifest name/version round trip,
 #                        verify-only catching a tampered file,
@@ -32,7 +34,7 @@ SRC=app/src/main/java/com/cjd/ziijhaypack
 OUT="$(mktemp -d)"
 javac -encoding UTF-8 -d "$OUT" \
     $SRC/MiniJson.java $SRC/PackManifest.java $SRC/Packer.java \
-    $SRC/FilePackSource.java $SRC/FilePackSink.java $SRC/Friendly.java \
+    $SRC/FilePackSource.java $SRC/FilePackSink.java $SRC/Friendly.java $SRC/GuideLogic.java \
     $SRC/PrivProtocol.java $SRC/PrivServer.java $SRC/PrivClient.java \
     $SRC/PrivBackend.java $SRC/FileBackend.java $SRC/RootBackend.java \
     $SRC/RootHelperMain.java $SRC/PrivPackSource.java $SRC/PrivPackSink.java \
@@ -40,7 +42,8 @@ javac -encoding UTF-8 -d "$OUT" \
     $SRC/CombinedSource.java $SRC/SplitSink.java $SRC/SplitPack.java $SRC/CrashText.java \
     desktop-test/TestMain.java desktop-test/PrivTestMain.java \
     desktop-test/ExtractTestMain.java desktop-test/FeatureTestMain.java \
-    desktop-test/AuditTestMain.java desktop-test/WaveTestMain.java
+    desktop-test/AuditTestMain.java desktop-test/WaveTestMain.java \
+    desktop-test/GuideTestMain.java
 {
     echo "## Engine proof (TestMain)"
     java -cp "$OUT" TestMain desktop-test
@@ -59,4 +62,7 @@ javac -encoding UTF-8 -d "$OUT" \
     echo
     echo "## 0.9 wave proof (WaveTestMain)"
     java -cp "$OUT" WaveTestMain
+    echo
+    echo "## 0.10 guide proof (GuideTestMain)"
+    java -cp "$OUT" GuideTestMain
 } | tee desktop-test.log

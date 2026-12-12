@@ -50,9 +50,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.channels.SeekableByteChannel;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -82,6 +80,7 @@ public class MainActivity extends Activity {
     private static final String KEY_ACCENT = "accent";
     private static final String KEY_ANIMATIONS = "animations";
     private static final String KEY_WHATS_NEW_SEEN = "whats_new_seen";
+    private static final String KEY_GUIDE_SEEN = "guide_seen";
     private static final String KEY_GRANT_OBB = "grant_obb";
     private static final String KEY_GRANT_DATA = "grant_data";
     private static final String KEY_DEST_KIND = "dest_kind";
@@ -333,7 +332,7 @@ public class MainActivity extends Activity {
             // a saved crash report if there is one. Neither blocks
             // anything; both can be reopened from Settings.
             findViewById(android.R.id.content).post(() -> {
-                if (!maybeShowCrashReport()) maybeShowWhatsNew();
+                if (!maybeShowCrashReport()) maybeShowOpeningCard();
             });
         }
     }
@@ -392,16 +391,20 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
 
     private static final String WHATS_NEW_TEXT =
-            "Dark mode and accent colors (Blue, Violet, Teal, Orange, Rose) "
-            + "in Settings, with vibration feedback and an animations toggle.\n\n"
-            + "Share a pack or ZIP to Pack by CJVFX from Files, Drive or a chat "
-            + "app, then restore it, check it, or extract it.\n\n"
-            + "A Quick Settings tile opens the Restore tab in one tap.\n\n"
-            + "Back up a pack to your own Google Drive from Settings. Pack has "
-            + "no cloud of its own and never uploads by itself.\n\n"
-            + "If the app ever crashes, the report is saved on the phone so you "
-            + "can copy it from Settings.\n\n"
-            + "Works offline — online just makes it better.";
+            "Easier to start: a short welcome guide explains packing, "
+            + "restoring and the ways in (Shizuku, Root, or a folder "
+            + "you allow) in plain words. Read it any time in "
+            + "Settings, under Help.\n\n"
+            + "Pack a game is now one tap on the Pack tab, and Pack "
+            + "remembers your way in, so returning users go straight "
+            + "to the game list.\n\n"
+            + "Empty screens now offer a next step: no history, no "
+            + "games found and empty folders all show what to tap "
+            + "next instead of stopping.\n\n"
+            + "One name everywhere: the folder picker way in is now "
+            + "called \"Folder you allow\". History shows Today and "
+            + "Yesterday.\n\n"
+            + "Works offline \u2014 online just makes it better.";
 
     private int currentVersionCode() {
         try {
@@ -412,11 +415,44 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void maybeShowWhatsNew() {
+    /** First open ever: the welcome guide, once. Later versions:
+     *  what's new, once. Never both in a row (GuideLogic), and
+     *  both can be reopened from Settings. */
+    private void maybeShowOpeningCard() {
         int code = currentVersionCode();
-        if (code <= 0 || prefs.getInt(KEY_WHATS_NEW_SEEN, 0) >= code) return;
-        prefs.edit().putInt(KEY_WHATS_NEW_SEEN, code).apply();
-        showWhatsNew();
+        int card = GuideLogic.openingCard(
+                prefs.getBoolean(KEY_GUIDE_SEEN, false),
+                prefs.getInt(KEY_WHATS_NEW_SEEN, 0), code);
+        if (card == GuideLogic.SHOW_GUIDE) {
+            // The guide is this version's introduction too, so
+            // what's new does not pop up on the next open.
+            if (code > 0) {
+                prefs.edit().putInt(KEY_WHATS_NEW_SEEN, code).apply();
+            }
+            showGuide(true);
+        } else if (card == GuideLogic.SHOW_WHATS_NEW) {
+            prefs.edit().putInt(KEY_WHATS_NEW_SEEN, code).apply();
+            showWhatsNew();
+        }
+    }
+
+    /** The simple guide: shown once on first open, dismissible,
+     *  and reopenable from Settings and the Pack tab. */
+    private void showGuide(boolean firstRun) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(firstRun ? "Welcome to Pack by CJVFX"
+                        : "How Pack works")
+                .setMessage(GuideLogic.HELP_TEXT)
+                .setPositiveButton("Pack a game", (d, w) -> {
+                    selectTab(TAB_PACK);
+                    chooseGameSource();
+                })
+                .setNegativeButton(firstRun ? "Later" : "Got it", null)
+                .create();
+        dialog.setOnDismissListener(d ->
+                prefs.edit().putBoolean(KEY_GUIDE_SEEN, true).apply());
+        blurBehind(dialog);
+        dialog.show();
     }
 
     private void showWhatsNew() {
@@ -942,10 +978,40 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------
+    /** A full-width next-step button for empty states, in the
+     *  same style as the layout buttons. */
+    private Button emptyCta(String label, boolean primary,
+                            View.OnClickListener listener) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(15);
+        b.setTextColor(colorAttr(primary
+                ? R.attr.appAccentInk : R.attr.appInk));
+        b.setBackgroundResource(primary
+                ? R.drawable.btn_primary : R.drawable.btn_soft);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(10);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(v -> {
+            Haptics.tick(v);
+            listener.onClick(v);
+        });
+        UiAnim.pressable(b);
+        return b;
+    }
+
     // Pack tab wiring
     // ------------------------------------------------------------------
 
     private void wirePackTab() {
+        findViewById(R.id.btnPackGameMain).setOnClickListener(v -> {
+            Haptics.tick(v);
+            chooseGameSource();
+        });
+        findViewById(R.id.btnGuidePack).setOnClickListener(v -> showGuide(false));
         findViewById(R.id.rowSourceGame).setOnClickListener(v -> chooseGameSource());
         findViewById(R.id.rowSourceFolder).setOnClickListener(v -> chooseFolderSource());
         findViewById(R.id.rowSourceBatch).setOnClickListener(v -> chooseBatchSource());
@@ -1033,11 +1099,33 @@ public class MainActivity extends Activity {
         @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
     }
 
+    /** One tap on "Pack a game": when the remembered way in is
+     *  ready, go straight to the game list; only ask for a way
+     *  in when there is no working one yet. */
     private void chooseGameSource() {
         batchMode = false;
+        startPackFlow();
+    }
+
+    private void startPackFlow() {
         hidePackSteps();
         accessPurpose = ACCESS_FOR_PACK;
-        showAccessStep();
+        String mode = PrivAccess.mode(this);
+        boolean ready = GuideLogic.accessReady(mode,
+                PrivAccess.rootKnown(this),
+                PrivAccess.MODE_SHIZUKU.equals(mode)
+                        && PrivAccess.shizukuStatus(this)
+                        == PrivAccess.ShizukuStatus.READY,
+                hasAllFilesAccess(),
+                grantUri(PackManifest.KIND_OBB) != null,
+                grantUri(PackManifest.KIND_DATA) != null);
+        if (!ready) {
+            showAccessStep();
+        } else if (PrivAccess.MODE_GRANT.equals(mode)) {
+            startGrantFlow();
+        } else {
+            showGameChoices();
+        }
     }
 
     /** "Pack several games": the same way in as one game, but
@@ -1047,9 +1135,7 @@ public class MainActivity extends Activity {
         batchMode = true;
         batchSelected.clear();
         batchScopePick = PackManifest.KIND_BOTH;
-        hidePackSteps();
-        accessPurpose = ACCESS_FOR_PACK;
-        showAccessStep();
+        startPackFlow();
     }
 
     /** The folder-grant way in: direct paths when All Files Access
@@ -1833,13 +1919,27 @@ public class MainActivity extends Activity {
                 return bySize != 0 ? bySize : a.label.compareToIgnoreCase(b.label);
             });
             if (show.isEmpty()) {
+                int action = GuideLogic.gamesEmptyAction(
+                        !query.isEmpty(), loadError != null, forPack);
                 if (!query.isEmpty()) {
-                    message("No games match your search.");
+                    message("No games match your search. "
+                            + "Check the spelling, or clear the search "
+                            + "to see every game again.");
                 } else if (loadError != null) {
                     message(loadError);
                 } else {
-                    message("No games with data files were found");
+                    message(forPack
+                            ? "No games with data files were found here. "
+                                    + "The game may keep its files "
+                                    + "somewhere else, or it has not "
+                                    + "downloaded them yet."
+                            : "No games with data files were found here. "
+                                    + "You can still put the files into "
+                                    + "any folder you choose.");
                 }
+                container.addView(emptyCta(
+                        GuideLogic.emptyLabel(action, false, false), true,
+                        v -> onGamesEmptyAction(action)));
                 return;
             }
             boolean first = true;
@@ -1856,6 +1956,28 @@ public class MainActivity extends Activity {
 
         private long sortSize(GameChoice c) {
             return c.sizesKnown() ? c.totalSize() : -1;
+        }
+
+        private void onGamesEmptyAction(int action) {
+            if (action == GuideLogic.CLEAR_SEARCH) {
+                ((EditText) findViewById(forPack
+                        ? R.id.etGamesSearch
+                        : R.id.etExtractGamesSearch)).setText("");
+            } else if (action == GuideLogic.CHANGE_WAY_IN) {
+                accessPurpose = forPack
+                        ? ACCESS_FOR_PACK : ACCESS_FOR_EXTRACT;
+                selectTab(TAB_PACK);
+                hidePackSteps();
+                showAccessStep();
+            } else if (forPack) {
+                chooseFolderSource();
+            } else if (hasAllFilesAccess()) {
+                browsePurpose = BROWSE_FOR_EXTRACT_DEST;
+                openBrowser(Environment.getExternalStorageDirectory());
+            } else {
+                treePurpose = TREE_FOR_EXTRACT_DEST;
+                launchTreePicker(null);
+            }
         }
 
         private void message(String text) {
@@ -2153,13 +2275,42 @@ public class MainActivity extends Activity {
         }
         if (dirs.isEmpty() && zips.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText(wantPacks ? "No folders or packs inside this one."
-                    : wantZips ? "No folders or ZIP files inside this one."
+            empty.setText(wantPacks
+                    ? "No packs in this folder yet. Packs you make "
+                            + "are saved where you chose on the pack "
+                            + "screen — or pick a pack file directly."
+                    : wantZips ? "No folders or ZIP files inside "
+                            + "this one. Go up, or pick a ZIP file "
+                            + "directly."
                     : "No folders inside this one.");
             empty.setTextColor(colorAttr(R.attr.appInkSoft));
             empty.setTextSize(14);
             empty.setPadding(0, dp(10), 0, dp(6));
             list.addView(empty);
+            if (wantPacks || wantZips) {
+                list.addView(emptyCta(GuideLogic.emptyLabel(
+                        GuideLogic.CHOOSE_FILE, wantPacks, wantZips),
+                        true, v -> {
+                            if (wantPacks) {
+                                restoreFlow = FLOW_RESTORE;
+                                launchPackPicker(REQ_PICK_PACK);
+                            } else {
+                                Intent intent = new Intent(
+                                        Intent.ACTION_OPEN_DOCUMENT);
+                                intent.addCategory(
+                                        Intent.CATEGORY_OPENABLE);
+                                intent.setType("*/*");
+                                startActivityForResult(intent,
+                                        REQ_PICK_ZIP);
+                            }
+                        }));
+            }
+            if (dir.getParentFile() != null) {
+                list.addView(emptyCta(GuideLogic.emptyLabel(
+                        GuideLogic.GO_UP, wantPacks, wantZips),
+                        !(wantPacks || wantZips),
+                        v -> openBrowser(dir.getParentFile())));
+            }
         }
         Button use = findViewById(R.id.btnBrowseUse);
         use.setVisibility(wantZips || wantPacks ? View.GONE : View.VISIBLE);
@@ -3584,7 +3735,13 @@ public class MainActivity extends Activity {
         if (searching) {
             List<ZipGroups.Item> hits = ZipGroups.search(exGroups, query);
             if (hits.isEmpty()) {
-                extractListMessage(list, "Nothing inside matches your search.");
+                extractListMessage(list, "Nothing inside matches "
+                        + "your search. Check the spelling, or clear "
+                        + "the search to see everything again.");
+                list.addView(emptyCta(GuideLogic.emptyLabel(
+                        GuideLogic.CLEAR_SEARCH, false, false), true,
+                        v -> ((EditText) findViewById(
+                                R.id.etExtractSearch)).setText("")));
                 return;
             }
             int cap = 300;
@@ -3992,6 +4149,10 @@ public class MainActivity extends Activity {
                     UiAnim.setUserEnabled(checked);
                     Haptics.tick(v);
                 });
+        findViewById(R.id.btnHelpGuide)
+                .setOnClickListener(v -> showGuide(false));
+        findViewById(R.id.btnHelpWelcome)
+                .setOnClickListener(v -> showGuide(true));
         findViewById(R.id.btnWhatsNew).setOnClickListener(v -> showWhatsNew());
         findViewById(R.id.btnCopyCrash).setOnClickListener(v -> copyCrashReport());
         findViewById(R.id.btnCloudSaveCopy).setOnClickListener(v -> {
@@ -4123,12 +4284,7 @@ public class MainActivity extends Activity {
         refreshingSettings = false;
         findViewById(R.id.btnCopyCrash).setVisibility(
                 CrashReport.pending(this) != null ? View.VISIBLE : View.GONE);
-        String modeText;
-        switch (PrivAccess.mode(this)) {
-            case PrivAccess.MODE_ROOT: modeText = "Root"; break;
-            case PrivAccess.MODE_SHIZUKU: modeText = "Shizuku"; break;
-            default: modeText = "Folder grant"; break;
-        }
+        String modeText = GuideLogic.accessModeLabel(PrivAccess.mode(this));
         ((TextView) findViewById(R.id.tvAccessModeState)).setText(modeText);
         ((TextView) findViewById(R.id.tvObbGrantState)).setText(
                 grantUri(PackManifest.KIND_OBB) != null ? "Allowed" : "Not allowed yet");
@@ -4179,10 +4335,22 @@ public class MainActivity extends Activity {
         list.removeAllViews();
         boolean empty = items.isEmpty();
         findViewById(R.id.tvHistoryEmpty).setVisibility(empty ? View.VISIBLE : View.GONE);
+        findViewById(R.id.btnHistoryPack).setVisibility(empty ? View.VISIBLE : View.GONE);
+        findViewById(R.id.btnHistoryRestore).setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (empty) {
+            findViewById(R.id.btnHistoryPack).setOnClickListener(v -> {
+                Haptics.tick(v);
+                selectTab(TAB_PACK);
+                chooseGameSource();
+            });
+            findViewById(R.id.btnHistoryRestore).setOnClickListener(v -> {
+                Haptics.tick(v);
+                selectTab(TAB_RESTORE);
+            });
+        }
         list.setVisibility(empty ? View.GONE : View.VISIBLE);
         findViewById(R.id.btnClearHistory).setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) return;
-        SimpleDateFormat fmt = new SimpleDateFormat("MMM d, h:mm a", Locale.US);
         boolean first = true;
         for (HistoryStore.Item item : items) {
             LinearLayout row = new LinearLayout(this);
@@ -4196,7 +4364,7 @@ public class MainActivity extends Activity {
             title.setTextSize(15);
             row.addView(title);
             TextView sub = new TextView(this);
-            String when = item.when > 0 ? fmt.format(new Date(item.when)) : "";
+            String when = item.when > 0 ? Friendly.formatWhen(item.when) : "";
             sub.setText((item.ok ? "Done" : "Problem") + " · " + when
                     + (item.detail != null && !item.detail.isEmpty() ? " · " + item.detail : ""));
             sub.setTextColor(colorAttr(item.ok ? R.attr.appGood : R.attr.appError));

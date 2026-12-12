@@ -26,6 +26,40 @@ public final class Friendly {
         return num + " " + units[unit];
     }
 
+    /** An epoch time as a clock: "3:40 PM". */
+    public static String formatClock(long epochMs) {
+        java.text.SimpleDateFormat f =
+                new java.text.SimpleDateFormat("h:mm a", Locale.US);
+        return f.format(new java.util.Date(epochMs));
+    }
+
+    /** An epoch time for lists: "Today \u00b7 3:40 PM",
+     *  "Yesterday \u00b7 9:05 AM", or "Dec 4 \u00b7 3:40 PM". */
+    public static String formatWhen(long epochMs) {
+        java.util.Calendar then = java.util.Calendar.getInstance();
+        then.setTimeInMillis(epochMs);
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        String day;
+        if (sameDay(then, now)) {
+            day = "Today";
+        } else {
+            now.add(java.util.Calendar.DAY_OF_YEAR, -1);
+            if (sameDay(then, now)) {
+                day = "Yesterday";
+            } else {
+                day = new java.text.SimpleDateFormat("MMM d", Locale.US)
+                        .format(new java.util.Date(epochMs));
+            }
+        }
+        return day + " \u00b7 " + formatClock(epochMs);
+    }
+
+    private static boolean sameDay(java.util.Calendar a, java.util.Calendar b) {
+        return a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR)
+                && a.get(java.util.Calendar.DAY_OF_YEAR)
+                == b.get(java.util.Calendar.DAY_OF_YEAR);
+    }
+
     /** Display name for a picked file path/uri tail. */
     public static String shortName(String name) {
         if (name == null) return "file";

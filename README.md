@@ -17,9 +17,9 @@ mascot (the CJVFX mini mascot), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.9
+- Version: 0.10
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- **APK size: 532,391 bytes (about 519 KB)** — plain Android
+- **APK size: 536,487 bytes (about 524 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
   closest open stand-in for Apple's SF Pro, which cannot legally
   be bundled in an Android app; see `LICENSE-Inter.txt`), plus
@@ -27,6 +27,29 @@ and you only install what you need.
   (dev.rikka.shizuku 13.1.5, MIT), which powers the Shizuku
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
+
+## What's new in 0.10
+
+- **Easier to start.** A short welcome guide on first open
+  (once, dismissible) explains packing, restoring, and which
+  way in to pick — Shizuku, Root, or a folder you allow — in
+  plain words. Read it any time from the Pack tab ("How Pack
+  works") or Settings, under **Help**, which also covers
+  restore safety, keeping a copy in your own Drive by
+  sharing, and working offline.
+- **Pack a game in one tap.** The Pack tab leads with a
+  "Pack a game" button, and Pack remembers your way in: when
+  it is ready, one tap goes straight to the game list instead
+  of asking again.
+- **Empty screens offer a next step.** No history yet, no
+  games found, a search with no match, and empty folders all
+  show what to tap next (pack a game, clear the search, pack
+  any folder, choose a pack file) instead of stopping.
+- **One name everywhere.** The folder-picker way in is now
+  called **Folder you allow** on every screen, and History
+  shows Today / Yesterday. Nothing about packing, restoring,
+  checking, conflict handling, themes or the Quick Settings
+  tile changed.
 
 ## What's new in 0.9
 

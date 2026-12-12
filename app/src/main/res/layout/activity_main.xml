@@ -38,8 +38,33 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Pack a game's files into one small file you can share, then put them back any time."
+                    android:text="Pack a game into one checked file. Keep it or share it, then put the files back any time — no big download again."
                     android:textColor="?attr/appInkSoft"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/btnPackGameMain"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/btn_primary"
+                    android:text="Pack a game"
+                    android:textAllCaps="false"
+                    android:textColor="?attr/appAccentInk"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnGuidePack"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="6dp"
+                    android:text="How Pack works"
+                    android:textColor="?attr/appAccent"
                     android:textSize="15sp" />
 
                 <com.cjd.ziijhaypack.PackMascotView
@@ -217,14 +242,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="A game's files"
+                            android:text="Pack a game"
                             android:textColor="?attr/appInk"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Games keep their big files in Android/obb or Android/data. We will help you allow those folders."
+                            android:text="The main choice. Pick the game and Pack saves its big files into one checked file."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -247,14 +272,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Any folder"
+                            android:text="Pack any folder"
                             android:textColor="?attr/appInk"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Pack any folder on this phone into one file."
+                            android:text="Any folder on this phone, into one checked file. No way in needed."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -314,7 +339,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Newer Android keeps apps out of Android/data and Android/obb. Pick one way in — we will remember it."
+                        android:text="Newer Android keeps apps out of the folders games use. Pick one way in — Pack remembers it, so you only do this once."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -339,7 +364,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="For rooted phones (Magisk and similar). The strongest way in."
+                            android:text="Only if this phone is already rooted (Magisk and similar). The strongest way in."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
 
@@ -377,7 +402,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="No root needed. Uses the free Shizuku helper app."
+                            android:text="Best for most phones without root. Uses the free Shizuku helper app."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
 
@@ -408,14 +433,14 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Folder grant"
+                            android:text="Folder you allow"
                             android:textColor="?attr/appInk"
                             android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Android's own folder picker. It works on older Android, but newer Android refuses the data and obb folders — that is an Android rule, not a bug."
+                            android:text="No root, no helper app. You allow folders in Android's own picker. Works on older Android; newer Android may refuse the game folders — an Android rule, not a bug."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
 
@@ -1232,7 +1257,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Put a pack's files back where the game expects them."
+                    android:text="Put a pack's files back where the game expects them. Every file is checked on the way in."
                     android:textColor="?attr/appInkSoft"
                     android:textSize="15sp" />
 
@@ -2067,7 +2092,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Pick the game below. Its folder is filled through the way in you chose (Root, Shizuku or a folder grant), so this works on newer Android too."
+                            android:text="Pick the game below. Its folder is filled through the way in you chose (Shizuku, Root, or a folder you allow), so this works on newer Android too."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -2159,8 +2184,30 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Nothing here yet. Packs you make and packs you put back will show up here."
+                    android:text="Nothing here yet. Packs you make and packs you put back will show up here. Start with one of these:"
                     android:textColor="?attr/appInkSoft"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/btnHistoryPack"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/btn_primary"
+                    android:text="Pack a game"
+                    android:textAllCaps="false"
+                    android:textColor="?attr/appAccentInk"
+                    android:textSize="16sp" />
+
+                <Button
+                    android:id="@+id/btnHistoryRestore"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/btn_soft"
+                    android:text="Restore a pack"
+                    android:textAllCaps="false"
+                    android:textColor="?attr/appInk"
                     android:textSize="15sp" />
 
                 <LinearLayout
@@ -2773,6 +2820,55 @@
                         android:textColor="?attr/appInkSoft"
                         android:textSize="13sp"
                         android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Help: the simple guide, restore safety, Drive, offline -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/card_bg"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Help"
+                        android:textColor="?attr/appInk"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="New here? The simple guide explains packing, restoring, and which way in to pick (Shizuku, Root, or a folder you allow) in plain words. It also covers restore safety — the backup made before files are replaced — keeping a copy in your own Drive by sharing, and working offline."
+                        android:textColor="?attr/appInkSoft"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btnHelpGuide"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/btn_primary"
+                        android:text="Read the simple guide"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appAccentInk"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btnHelpWelcome"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/btn_soft"
+                        android:text="See the welcome guide again"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
                 </LinearLayout>
 
                 <!-- About -->
