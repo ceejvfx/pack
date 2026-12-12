@@ -17,7 +17,7 @@ mascot (the CJVFX mini mascot), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.11
+- Version: 0.12
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 - **APK size: 536,487 bytes (about 524 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
@@ -27,6 +27,15 @@ and you only install what you need.
   (dev.rikka.shizuku 13.1.5, MIT), which powers the Shizuku
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
+
+## What's new in 0.12
+
+- **Back goes back inside the app.** The phone Back button (and
+  the back gesture) now steps back through dialogs, folders,
+  steps and tabs instead of leaving Pack; only the Pack tab
+  exits, on a second press. Back never stops a running pack,
+  restore, check or extract — it just puts the progress screen
+  away, and a waiting conflict question stays in the job bar.
 
 ## What's new in 0.11
 

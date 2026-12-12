@@ -33,6 +33,8 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.View;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -146,6 +148,24 @@ public class MainActivity extends Activity {
 
     private int currentTab = TAB_PACK;
     private boolean progressOpen = false;
+    // Dialogs currently up, oldest first, so Back dismisses the
+    // top one instead of leaving the app.
+    private final List<AlertDialog> openDialogs = new ArrayList<>();
+    // Double-back-to-exit at the Pack tab root.
+    private long exitArmedAt = 0;
+    // Where Back returns from the game list / pack confirm:
+    // 0 = Pack tab root, 1 = access choice, 2 = game list,
+    // 3 = scope choice (confirm only).
+    private int gamesReturn = 0;
+    private int confirmPackReturn = 0;
+    // The folder the browser was opened at, and for what: Back
+    // walks up to it, then returns to that flow's screen.
+    private File browseRoot;
+    private int browseRootPurpose = -1;
+    // Which flow the permission card was opened for (as a
+    // BROWSE_FOR_* value), so Back returns to that flow even
+    // when it was a tree-picker fallback that opened it.
+    private int permPurpose = BROWSE_FOR_SOURCE;
     private boolean jobBarShown = false;
 
     // The mascot holds still while the user scrolls, so scrolling stays smooth.
@@ -285,6 +305,7 @@ public class MainActivity extends Activity {
         applyThemeChoice();
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        registerPredictiveBack();
         executor = Executors.newSingleThreadExecutor();
 
         wireTabs();
@@ -393,6 +414,7 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cancel", null)
                 .create();
         blurBehind(dialog);
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -401,7 +423,12 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
 
     private static final String WHATS_NEW_TEXT =
-            "Less scrolling: the main screens fit better, the main "
+            "The Back button now goes back inside the app: dialogs, "
+            + "folders, steps and tabs step back one at a time, and "
+            + "only the Pack tab exits (press Back twice). Back "
+            + "never stops a running job — it just puts the "
+            + "progress screen away.\n\n"
+            + "Less scrolling: the main screens fit better, the main "
             + "button stays within reach at the bottom, and style / "
             + "split options and long file lists stay folded until "
             + "you open them.\n\n"
@@ -456,6 +483,7 @@ public class MainActivity extends Activity {
         dialog.setOnDismissListener(d ->
                 prefs.edit().putBoolean(KEY_GUIDE_SEEN, true).apply());
         blurBehind(dialog);
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -472,6 +500,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Nice", null)
                 .create();
         blurBehind(dialog);
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -491,6 +520,7 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Later", null)
                 .create();
         blurBehind(dialog);
+        trackDialog(dialog);
         dialog.show();
         return true;
     }
@@ -697,6 +727,7 @@ public class MainActivity extends Activity {
         });
         blurBehind(dialog);
         updateDialog = dialog;
+        trackDialog(dialog);
         dialog.show();
         // The positive button is wired by hand so "Update now"
         // can keep the popup open while the download runs inside
@@ -1163,6 +1194,8 @@ public class MainActivity extends Activity {
     /** Shows the game choices on the Pack tab and (re)builds them
      *  from whichever way in is active right now. */
     private void showGameChoices() {
+        gamesReturn = findViewById(R.id.sectionAccess).getVisibility()
+                == View.VISIBLE ? 1 : 0;
         hidePackSteps();
         ((TextView) findViewById(R.id.tvGamesTitle)).setText(
                 batchMode ? "Choose the games" : "Choose the game");
@@ -1559,6 +1592,13 @@ public class MainActivity extends Activity {
             // No picker on this phone: fall back to asking for All
             // Files Access and using direct paths.
             findViewById(R.id.sectionGrant).setVisibility(View.GONE);
+            permPurpose = treePurpose == TREE_FOR_RESTORE_DEST
+                    || treePurpose == TREE_FOR_RESTORE_START
+                    ? BROWSE_FOR_RESTORE
+                    : treePurpose == TREE_FOR_EXTRACT_DEST
+                            ? BROWSE_FOR_EXTRACT_DEST
+                            : BROWSE_FOR_SOURCE;
+            selectTab(TAB_PACK);
             UiAnim.reveal(findViewById(R.id.sectionPerm));
             scrollTo(R.id.sectionPerm);
             return;
@@ -1962,6 +2002,21 @@ public class MainActivity extends Activity {
             return c.sizesKnown() ? c.totalSize() : -1;
         }
 
+        boolean hasExpanded() {
+            if (choices == null) return false;
+            for (GameChoice c : choices) {
+                if (c.expanded) return true;
+            }
+            return false;
+        }
+
+        void collapseExpanded() {
+            if (choices != null) {
+                for (GameChoice c : choices) c.expanded = false;
+            }
+            render();
+        }
+
         private void onGamesEmptyAction(int action) {
             if (action == GuideLogic.CLEAR_SEARCH) {
                 ((EditText) findViewById(forPack
@@ -2207,6 +2262,14 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
 
     private void openBrowser(File dir) {
+        if (findViewById(R.id.sectionBrowse).getVisibility() != View.VISIBLE
+                || browsePurpose != browseRootPurpose) {
+            browseRoot = dir;
+            browseRootPurpose = browsePurpose;
+        }
+        // The browser card lives on the Pack page (like the
+        // access and grant cards), whichever flow opened it.
+        if (currentTab != TAB_PACK) selectTab(TAB_PACK);
         browseDir = dir;
         ((TextView) findViewById(R.id.tvBrowsePath)).setText(dir.getAbsolutePath());
         LinearLayout list = findViewById(R.id.listBrowse);
@@ -2452,6 +2515,10 @@ public class MainActivity extends Activity {
 
     private void showConfirmPack(String sourceKind, String sourceRef, String sourceRef2,
                                  String kind, String packageName, String title) {
+        confirmPackReturn = findViewById(R.id.sectionScope).getVisibility()
+                == View.VISIBLE ? 3
+                : findViewById(R.id.sectionGames).getVisibility()
+                        == View.VISIBLE ? 2 : 0;
         selSourceKind = sourceKind;
         selSourceRef = sourceRef;
         selSourceRef2 = sourceRef2 != null ? sourceRef2 : "";
@@ -2796,6 +2863,8 @@ public class MainActivity extends Activity {
             if (hasAllFilesAccess()) {
                 openBrowser(Environment.getExternalStorageDirectory());
             } else {
+                permPurpose = BROWSE_FOR_PACK;
+                selectTab(TAB_PACK);
                 UiAnim.reveal(findViewById(R.id.sectionPerm));
                 scrollTo(R.id.sectionPerm);
                 toast("Browsing for a pack needs All Files Access — or tap "
@@ -2837,6 +2906,7 @@ public class MainActivity extends Activity {
         // Extract a foreign ZIP.
         findViewById(R.id.rowExtractZip).setOnClickListener(v -> {
             findViewById(R.id.sectionConfirmRestore).setVisibility(View.GONE);
+            findViewById(R.id.sectionConfirmVerify).setVisibility(View.GONE);
             findViewById(R.id.sectionExtract).setVisibility(View.GONE);
             findViewById(R.id.sectionExtractDest).setVisibility(View.GONE);
             UiAnim.reveal(findViewById(R.id.sectionExtractPick));
@@ -2853,6 +2923,8 @@ public class MainActivity extends Activity {
             if (hasAllFilesAccess()) {
                 openBrowser(Environment.getExternalStorageDirectory());
             } else {
+                permPurpose = BROWSE_FOR_ZIP;
+                selectTab(TAB_PACK);
                 UiAnim.reveal(findViewById(R.id.sectionPerm));
                 scrollTo(R.id.sectionPerm);
                 toast("Browsing for a ZIP needs All Files Access — or tap "
@@ -3344,6 +3416,9 @@ public class MainActivity extends Activity {
     private void showConfirmRestore() {
         if (restoreManifest == null) return;
         findViewById(R.id.sectionConfirmVerify).setVisibility(View.GONE);
+        findViewById(R.id.sectionExtractPick).setVisibility(View.GONE);
+        findViewById(R.id.sectionExtract).setVisibility(View.GONE);
+        findViewById(R.id.sectionExtractDest).setVisibility(View.GONE);
         // The pack's own name leads; the file it came from is the
         // small line under it (and the only line for old packs).
         String friendly = restoreManifest.displayName();
@@ -3390,6 +3465,9 @@ public class MainActivity extends Activity {
     private void showConfirmVerify() {
         if (restoreManifest == null) return;
         findViewById(R.id.sectionConfirmRestore).setVisibility(View.GONE);
+        findViewById(R.id.sectionExtractPick).setVisibility(View.GONE);
+        findViewById(R.id.sectionExtract).setVisibility(View.GONE);
+        findViewById(R.id.sectionExtractDest).setVisibility(View.GONE);
         String friendly = restoreManifest.displayName();
         ((TextView) findViewById(R.id.tvConfirmVerifyTitle)).setText(
                 friendly != null && !friendly.isEmpty() ? friendly : restorePackName);
@@ -3630,6 +3708,7 @@ public class MainActivity extends Activity {
         final int token = ++countToken;
         findViewById(R.id.sectionExtractPick).setVisibility(View.GONE);
         findViewById(R.id.sectionConfirmRestore).setVisibility(View.GONE);
+        findViewById(R.id.sectionConfirmVerify).setVisibility(View.GONE);
         findViewById(R.id.sectionExtractDest).setVisibility(View.GONE);
         ((TextView) findViewById(R.id.tvExtractTitle)).setText(exZipName);
         findViewById(R.id.tvExtractPackNote).setVisibility(View.GONE);
@@ -4097,6 +4176,7 @@ public class MainActivity extends Activity {
                 })
                 .create();
         blurBehind(dialog);
+        trackDialog(dialog);
         dialog.show();
     }
 
@@ -4393,8 +4473,303 @@ public class MainActivity extends Activity {
                     })
                     .create();
             blurBehind(dialog);
+            trackDialog(dialog);
             dialog.show();
         });
+    }
+
+    // ------------------------------------------------------------------
+    // Phone Back button: back inside the app first, exit last.
+    // The decision itself is BackNav's (desktop-tested); this
+    // snapshots the screen, then carries the decision out.
+    // Back only changes what is shown: it never cancels a job,
+    // answers a conflict question, or writes or deletes a file.
+    // ------------------------------------------------------------------
+
+    /** Android 13+ predictive back: the system gesture/button
+     *  calls this instead of onBackPressed when the manifest
+     *  opts in (enableOnBackInvokedCallback). Older phones use
+     *  onBackPressed below; both land in handleBack(). */
+    private void registerPredictiveBack() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    this::handleBack);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    /** Remembers a dialog so Back dismisses it (the dialog's own
+     *  window normally takes Back first; this covers every
+     *  route, including predictive back). Existing dismiss
+     *  listeners are left alone. */
+    private void trackDialog(AlertDialog dialog) {
+        openDialogs.add(dialog);
+    }
+
+    private AlertDialog topOpenDialog() {
+        for (int i = openDialogs.size() - 1; i >= 0; i--) {
+            AlertDialog d = openDialogs.get(i);
+            if (d.isShowing()) return d;
+            openDialogs.remove(i);
+        }
+        return null;
+    }
+
+    private boolean visible(int viewId) {
+        return findViewById(viewId).getVisibility() == View.VISIBLE;
+    }
+
+    private boolean searchTextActive(int fieldId) {
+        return !((EditText) findViewById(fieldId)).getText()
+                .toString().trim().isEmpty();
+    }
+
+    /** Closes the browser / permission card back to the screen
+     *  of the flow that opened it. */
+    private void closeBrowseOrPerm(int purpose) {
+        findViewById(R.id.sectionBrowse).setVisibility(View.GONE);
+        findViewById(R.id.sectionPerm).setVisibility(View.GONE);
+        switch (purpose) {
+            case BROWSE_FOR_RESTORE:
+                if (restoreManifest != null) {
+                    showConfirmRestore();
+                } else {
+                    selectTab(TAB_RESTORE);
+                }
+                break;
+            case BROWSE_FOR_ZIP:
+                selectTab(TAB_RESTORE);
+                UiAnim.reveal(findViewById(R.id.sectionExtractPick));
+                scrollTo(R.id.sectionExtractPick);
+                break;
+            case BROWSE_FOR_PACK:
+                selectTab(TAB_RESTORE);
+                break;
+            case BROWSE_FOR_EXTRACT_DEST:
+                selectTab(TAB_RESTORE);
+                UiAnim.reveal(findViewById(R.id.sectionExtractDest));
+                scrollTo(R.id.sectionExtractDest);
+                break;
+            case BROWSE_FOR_SOURCE:
+            default:
+                selectTab(TAB_PACK);
+                break;
+        }
+    }
+
+    private void handleBack() {
+        AlertDialog top = topOpenDialog();
+        if (top != null && top == updateDialog && updateDownloading) {
+            // The update popup locks itself while downloading;
+            // Back waits with it instead of dismissing it.
+            toast("The update is downloading — one moment.");
+            return;
+        }
+        PackState state = PackState.get();
+        BackNav.Snapshot s = new BackNav.Snapshot();
+        s.dialogOpen = top != null;
+        s.tutorialOpen = visible(R.id.sectionTutorialShizuku)
+                || visible(R.id.sectionTutorialRoot);
+        s.progressOpen = progressOpen;
+        s.status = state.status == PackState.Status.RUNNING
+                ? BackNav.STATUS_RUNNING
+                : state.status == PackState.Status.DONE
+                        || state.status == PackState.Status.FAILED
+                        ? BackNav.STATUS_RESULT : BackNav.STATUS_IDLE;
+        s.tab = currentTab;
+        s.browseVisible = visible(R.id.sectionBrowse);
+        s.browseCanUp = browseDir != null
+                && browseDir.getParentFile() != null
+                && !browseDir.equals(browseRoot);
+        s.permVisible = visible(R.id.sectionPerm);
+        s.grantVisible = visible(R.id.sectionGrant);
+        s.accessVisible = visible(R.id.sectionAccess);
+        s.gamesVisible = visible(R.id.sectionGames);
+        s.scopeVisible = visible(R.id.sectionScope);
+        s.confirmPackVisible = visible(R.id.sectionConfirmPack);
+        s.extractDestVisible = visible(R.id.sectionExtractDest);
+        s.extractVisible = visible(R.id.sectionExtract);
+        s.extractPickVisible = visible(R.id.sectionExtractPick);
+        s.confirmRestoreVisible = visible(R.id.sectionConfirmRestore);
+        s.confirmVerifyVisible = visible(R.id.sectionConfirmVerify);
+        s.batchSelectionActive = batchMode && !batchSelected.isEmpty();
+        s.exitArmed = System.currentTimeMillis() - exitArmedAt < 2000;
+        // Search and expanded state belong to the top screen.
+        if (s.extractDestVisible && currentTab == TAB_RESTORE) {
+            s.searchActive = searchTextActive(R.id.etExtractGamesSearch);
+            s.expandedOpen = extractChoices != null
+                    && extractChoices.hasExpanded();
+        } else if (s.extractVisible && currentTab == TAB_RESTORE) {
+            s.searchActive = searchTextActive(R.id.etExtractSearch);
+            s.expandedOpen = !exExpanded.isEmpty();
+        } else if (s.gamesVisible && currentTab == TAB_PACK) {
+            s.searchActive = searchTextActive(R.id.etGamesSearch);
+        }
+
+        int action = BackNav.decide(s);
+        if (action != BackNav.EXIT_TOAST && action != BackNav.EXIT) {
+            exitArmedAt = 0;
+        }
+        switch (action) {
+            case BackNav.DISMISS_DIALOG:
+                top.dismiss();
+                break;
+            case BackNav.HIDE_TUTORIAL:
+                hideTutorials();
+                break;
+            case BackNav.PROGRESS_MINIMIZE:
+                // The job keeps running; the job bar (and any
+                // waiting conflict question) stays in reach.
+                hideProgress();
+                break;
+            case BackNav.PROGRESS_CLOSE_RESULT:
+                if (state.status == PackState.Status.DONE
+                        || state.status == PackState.Status.FAILED) {
+                    state.backToIdle();
+                }
+                hideProgress();
+                refreshResumeCards();
+                break;
+            case BackNav.CLEAR_SEARCH:
+                if (s.extractDestVisible && currentTab == TAB_RESTORE) {
+                    ((EditText) findViewById(R.id.etExtractGamesSearch))
+                            .setText("");
+                } else if (s.extractVisible
+                        && currentTab == TAB_RESTORE) {
+                    ((EditText) findViewById(R.id.etExtractSearch))
+                            .setText("");
+                } else {
+                    ((EditText) findViewById(R.id.etGamesSearch))
+                            .setText("");
+                }
+                break;
+            case BackNav.CLEAR_BATCH_SELECTION:
+                batchSelected.clear();
+                updateBatchBar();
+                if (packChoices != null) packChoices.render();
+                break;
+            case BackNav.COLLAPSE_EXPANDED:
+                if (s.extractDestVisible && extractChoices != null) {
+                    extractChoices.collapseExpanded();
+                } else {
+                    exExpanded.clear();
+                    renderExtractGroups(((EditText) findViewById(
+                            R.id.etExtractSearch)).getText()
+                            .toString().trim());
+                }
+                break;
+            case BackNav.BROWSE_UP:
+                openBrowser(browseDir.getParentFile());
+                break;
+            case BackNav.BROWSE_CLOSE:
+                closeBrowseOrPerm(browsePurpose);
+                break;
+            case BackNav.PERM_CLOSE:
+                closeBrowseOrPerm(permPurpose);
+                break;
+            case BackNav.GRANT_BACK:
+                findViewById(R.id.sectionGrant)
+                        .setVisibility(View.GONE);
+                if (grantPurpose == GRANT_FOR_EXTRACT_OBB
+                        || grantPurpose == GRANT_FOR_EXTRACT_DATA) {
+                    selectTab(TAB_RESTORE);
+                    UiAnim.reveal(findViewById(R.id.sectionExtractDest));
+                    scrollTo(R.id.sectionExtractDest);
+                } else {
+                    hidePackSteps();
+                    showAccessStep();
+                }
+                break;
+            case BackNav.ACCESS_BACK: {
+                int purpose = accessPurpose;
+                accessPurpose = ACCESS_FOR_PACK;
+                accessForRestoreStart = false;
+                findViewById(R.id.sectionAccess)
+                        .setVisibility(View.GONE);
+                if (purpose == ACCESS_FOR_RESTORE
+                        && restoreManifest != null) {
+                    showConfirmRestore();
+                } else if (purpose == ACCESS_FOR_EXTRACT) {
+                    selectTab(TAB_RESTORE);
+                    UiAnim.reveal(findViewById(R.id.sectionExtractDest));
+                    scrollTo(R.id.sectionExtractDest);
+                } else if (purpose == ACCESS_FOR_RESTORE) {
+                    selectTab(TAB_RESTORE);
+                } else {
+                    hidePackSteps();
+                }
+                break;
+            }
+            case BackNav.GAMES_BACK:
+                batchMode = false;
+                batchSelected.clear();
+                ((EditText) findViewById(R.id.etGamesSearch)).setText("");
+                hidePackSteps();
+                if (gamesReturn == 1) showAccessStep();
+                break;
+            case BackNav.SCOPE_BACK:
+                findViewById(R.id.sectionScope)
+                        .setVisibility(View.GONE);
+                UiAnim.reveal(findViewById(R.id.sectionGames));
+                scrollTo(R.id.sectionGames);
+                break;
+            case BackNav.CONFIRM_PACK_BACK:
+                countToken++;
+                findViewById(R.id.sectionConfirmPack)
+                        .setVisibility(View.GONE);
+                if (confirmPackReturn == 3) {
+                    UiAnim.reveal(findViewById(R.id.sectionScope));
+                    scrollTo(R.id.sectionScope);
+                } else if (confirmPackReturn == 2) {
+                    UiAnim.reveal(findViewById(R.id.sectionGames));
+                    scrollTo(R.id.sectionGames);
+                }
+                break;
+            case BackNav.EXTRACT_DEST_BACK:
+                findViewById(R.id.sectionExtractDest)
+                        .setVisibility(View.GONE);
+                scrollTo(R.id.sectionExtract);
+                break;
+            case BackNav.EXTRACT_BACK:
+                countToken++;
+                findViewById(R.id.sectionExtract)
+                        .setVisibility(View.GONE);
+                findViewById(R.id.sectionExtractDest)
+                        .setVisibility(View.GONE);
+                UiAnim.reveal(findViewById(R.id.sectionExtractPick));
+                scrollTo(R.id.sectionExtractPick);
+                break;
+            case BackNav.EXTRACT_PICK_BACK:
+                findViewById(R.id.sectionExtractPick)
+                        .setVisibility(View.GONE);
+                break;
+            case BackNav.CONFIRM_RESTORE_BACK:
+                pendingRestoreStart = false;
+                findViewById(R.id.sectionConfirmRestore)
+                        .setVisibility(View.GONE);
+                break;
+            case BackNav.CONFIRM_VERIFY_BACK:
+                findViewById(R.id.sectionConfirmVerify)
+                        .setVisibility(View.GONE);
+                break;
+            case BackNav.TAB_TO_PACK:
+                selectTab(TAB_PACK);
+                break;
+            case BackNav.EXIT_TOAST:
+                exitArmedAt = System.currentTimeMillis();
+                Toast.makeText(this, "Press Back again to exit Pack",
+                        Toast.LENGTH_SHORT).show();
+                break;
+            case BackNav.EXIT:
+            default:
+                finish();
+                break;
+        }
     }
 
     // ------------------------------------------------------------------

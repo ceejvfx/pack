@@ -39,11 +39,11 @@ javac -encoding UTF-8 -d "$OUT" \
     $SRC/PrivBackend.java $SRC/FileBackend.java $SRC/RootBackend.java \
     $SRC/RootHelperMain.java $SRC/PrivPackSource.java $SRC/PrivPackSink.java \
     $SRC/ForeignZip.java $SRC/ZipGroups.java \
-    $SRC/CombinedSource.java $SRC/SplitSink.java $SRC/SplitPack.java $SRC/CrashText.java \
+    $SRC/CombinedSource.java $SRC/SplitSink.java $SRC/SplitPack.java $SRC/CrashText.java $SRC/BackNav.java \
     desktop-test/TestMain.java desktop-test/PrivTestMain.java \
     desktop-test/ExtractTestMain.java desktop-test/FeatureTestMain.java \
     desktop-test/AuditTestMain.java desktop-test/WaveTestMain.java \
-    desktop-test/GuideTestMain.java
+    desktop-test/GuideTestMain.java desktop-test/BackNavTestMain.java
 {
     echo "## Engine proof (TestMain)"
     java -cp "$OUT" TestMain desktop-test
@@ -65,4 +65,6 @@ javac -encoding UTF-8 -d "$OUT" \
     echo
     echo "## 0.10 guide proof (GuideTestMain)"
     java -cp "$OUT" GuideTestMain
+    echo "## Back button matrix (BackNavTestMain)"
+    java -cp "$OUT" com.cjd.ziijhaypack.BackNavTestMain
 } | tee desktop-test.log
