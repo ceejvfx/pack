@@ -14,9 +14,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingLeft="20dp"
-            android:paddingRight="20dp"
-            android:paddingTop="18dp"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="14dp"
             android:paddingBottom="210dp">
 
             <!-- ================= PACK TAB ================= -->
@@ -31,14 +31,14 @@
                     android:layout_height="wrap_content"
                     android:text="Pack by CJVFX"
                     android:textColor="?attr/appInk"
-                    android:textSize="34sp"
+                    android:textSize="28sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Pack a game into one checked file. Keep it or share it, then put the files back any time — no big download again."
+                    android:text="Pack a game into one checked file. Put it back any time."
                     android:textColor="?attr/appInkSoft"
                     android:textSize="15sp" />
 
@@ -63,14 +63,14 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:padding="6dp"
-                    android:text="How Pack works"
+                    android:text="Help"
                     android:textColor="?attr/appAccent"
                     android:textSize="15sp" />
 
                 <com.cjd.ziijhaypack.PackMascotView
                     android:id="@+id/mascotMain"
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="6dp" />
 
@@ -83,7 +83,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -165,7 +165,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -218,7 +218,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -249,7 +249,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="The main choice. Pick the game and Pack saves its big files into one checked file."
+                            android:text="Pick the game — its big files go into one checked file."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -279,7 +279,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Any folder on this phone, into one checked file. No way in needed."
+                            android:text="Any folder, into one checked file."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -309,7 +309,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Tick the games you want, and they are packed one after another into the same folder."
+                            android:text="Tick games — packed one after another."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -324,7 +324,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -339,7 +339,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Newer Android keeps apps out of the folders games use. Pick one way in — Pack remembers it, so you only do this once."
+                        android:text="Pick one way in — Pack remembers it."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -364,7 +364,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Only if this phone is already rooted (Magisk and similar). The strongest way in."
+                            android:text="Only if already rooted. The strongest way in."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
 
@@ -402,7 +402,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Best for most phones without root. Uses the free Shizuku helper app."
+                            android:text="Best without root. Free helper app."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
 
@@ -440,7 +440,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="No root, no helper app. You allow folders in Android's own picker. Works on older Android; newer Android may refuse the game folders — an Android rule, not a bug."
+                            android:text="No root, no helper. You allow folders yourself."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
 
@@ -485,7 +485,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -540,7 +540,7 @@
                     android:background="@drawable/warn_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -555,7 +555,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="To open folders directly, Pack by CJVFX needs All Files Access. Tap the button, find Pack by CJVFX in the list, and turn it on. Then come back here."
+                        android:text="Pack needs All Files Access. Turn it on, then come back."
                         android:textColor="?attr/appWarnInk"
                         android:textSize="14sp" />
 
@@ -580,7 +580,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -640,7 +640,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -717,7 +717,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:orientation="vertical"
-                            android:padding="12dp">
+                            android:padding="10dp">
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -736,7 +736,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:orientation="vertical"
-                            android:padding="12dp">
+                            android:padding="10dp">
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -755,7 +755,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:orientation="vertical"
-                            android:padding="12dp">
+                            android:padding="10dp">
 
                             <TextView
                                 android:layout_width="match_parent"
@@ -829,7 +829,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -844,7 +844,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="This game keeps files in two places. What should go into the pack?"
+                        android:text="What should go into the pack?"
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -953,7 +953,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -1007,7 +1007,26 @@
                         android:textColorHint="?attr/appInkSoft"
                         android:textSize="15sp" />
 
-                    <TextView
+                                        <Button
+                        android:id="@+id/btnTogglePackOptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/btn_soft"
+                        android:minHeight="48dp"
+                        android:text="More options — style and split"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:id="@+id/boxPackOptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+<TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
@@ -1024,7 +1043,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvStyleSmallestName"
@@ -1039,7 +1058,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Squeeze every file that squeezing helps. The pack is as small as it can be."
+                            android:text="As small as it can be."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1053,7 +1072,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvStyleFastName"
@@ -1067,7 +1086,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Fast — no squeezing, the pack will be bigger."
+                            android:text="No squeezing — bigger pack."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1084,7 +1103,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Cut the pack into parts that fit where one big file cannot go. All the parts are needed to put the files back."
+                        android:text="Parts for places one big file cannot go."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="13sp" />
 
@@ -1097,7 +1116,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvSplitNoneName"
@@ -1118,7 +1137,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvSplit500Name"
@@ -1138,7 +1157,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvSplit1gName"
@@ -1158,7 +1177,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvSplit2gName"
@@ -1177,6 +1196,8 @@
                         android:textColor="?attr/appInkSoft"
                         android:textSize="13sp"
                         android:visibility="gone" />
+                    </LinearLayout>
+
 
                     <View
                         android:layout_width="match_parent"
@@ -1257,7 +1278,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Put a pack's files back where the game expects them. Every file is checked on the way in."
+                    android:text="Put files back, checked on the way in."
                     android:textColor="?attr/appInkSoft"
                     android:textSize="15sp" />
 
@@ -1270,7 +1291,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -1323,7 +1344,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -1354,7 +1375,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="A pack made by this app. Its files go back where they belong, and every file is checked while it is put back, so a damaged pack cannot sneak bad files into your game."
+                            android:text="Files go back where they belong, checked."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1384,7 +1405,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Any ZIP file, from anyone — like a game-data ZIP a friend shared. Put its files into a game's folder, or into any folder you choose."
+                            android:text="Any ZIP, into a game folder or any folder."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1414,7 +1435,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Only check a pack — every file inside is compared against its fingerprint, and nothing is written anywhere. Good before you share a pack, or after you receive one."
+                            android:text="Check only — nothing is written."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1440,7 +1461,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -1455,7 +1476,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Choose any ZIP file. You will see everything inside it before anything is taken out, and the ZIP itself is never changed."
+                        android:text="You see inside first. The ZIP is never changed."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -1491,7 +1512,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -1557,7 +1578,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Files already put back and checked are skipped."
+                                android:text="Finished files are skipped."
                                 android:textColor="?attr/appInkSoft"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -1595,7 +1616,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="The files that are there now are packed into a safety pack first, in a Pack by CJVFX Backups folder. If that backup cannot be made, nothing is put back."
+                                android:text="Safety pack first. If it fails, nothing is put back."
                                 android:textColor="?attr/appInkSoft"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -1633,7 +1654,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvConflictReplaceName"
@@ -1648,7 +1669,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="The pack's copy takes its place, and is checked like every other file."
+                            android:text="The pack's copy wins, checked."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1662,7 +1683,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvConflictSkipName"
@@ -1676,7 +1697,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="The copy that is there now stays untouched. It is not checked."
+                            android:text="Current copy stays, unchecked."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1690,7 +1711,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvConflictAskName"
@@ -1704,7 +1725,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Pause and ask me about each file that is already there."
+                            android:text="Ask about each file."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1776,7 +1797,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -1825,7 +1846,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -1843,7 +1864,7 @@
                         android:layout_marginTop="6dp"
                         android:background="@drawable/warn_bg"
                         android:padding="10dp"
-                        android:text="This ZIP is a Pack by CJVFX pack. Restoring it instead puts every file back in the right game folder, checked. You can still extract it here as plain files."
+                        android:text="This is a Pack pack — restoring puts files back checked."
                         android:textColor="?attr/appWarnInk"
                         android:textSize="13sp"
                         android:visibility="gone" />
@@ -1864,7 +1885,26 @@
                         android:textColor="?attr/appInkSoft"
                         android:textSize="13sp" />
 
-                    <EditText
+                                        <Button
+                        android:id="@+id/btnToggleExtract"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/btn_soft"
+                        android:minHeight="48dp"
+                        android:text="Show files inside"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/appInk"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:id="@+id/boxExtract"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+<EditText
                         android:id="@+id/etExtractSearch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1889,6 +1929,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:orientation="vertical" />
+                    </LinearLayout>
+
 
                     <View
                         android:layout_width="match_parent"
@@ -1962,7 +2004,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvExConflictReplaceName"
@@ -1977,7 +2019,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="The ZIP's copy takes its place, and is checked like every other file."
+                            android:text="The ZIP's copy wins, checked."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -1991,7 +2033,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvExConflictSkipName"
@@ -2005,7 +2047,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="The copy that is there now stays untouched. It is not checked."
+                            android:text="Current copy stays, unchecked."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -2019,7 +2061,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:orientation="vertical"
-                        android:padding="12dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:id="@+id/tvExConflictAskName"
@@ -2033,7 +2075,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Pause and ask me about each file that is already there."
+                            android:text="Ask about each file."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -2060,7 +2102,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp"
+                    android:padding="14dp"
                     android:visibility="gone">
 
                     <TextView
@@ -2092,7 +2134,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Pick the game below. Its folder is filled through the way in you chose (Shizuku, Root, or a folder you allow), so this works on newer Android too."
+                            android:text="Pick the game below."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -2156,7 +2198,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Choose any folder on this phone and the files go there."
+                            android:text="Files go to a folder you choose."
                             android:textColor="?attr/appInkSoft"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -2261,7 +2303,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -2327,7 +2369,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -2337,13 +2379,6 @@
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Works with Light, Dark and Automatic."
-                        android:textColor="?attr/appInkSoft"
-                        android:textSize="14sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -2428,12 +2463,6 @@
                                 android:textColor="?attr/appInk"
                                 android:textSize="15sp" />
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="A small buzz on taps, and when a job finishes."
-                                android:textColor="?attr/appInkSoft"
-                                android:textSize="13sp" />
                         </LinearLayout>
 
                         <Switch
@@ -2465,12 +2494,6 @@
                                 android:textColor="?attr/appInk"
                                 android:textSize="15sp" />
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Smooth slides and fades. Turn off for a plainer, faster feel."
-                                android:textColor="?attr/appInkSoft"
-                                android:textSize="13sp" />
                         </LinearLayout>
 
                         <Switch
@@ -2492,7 +2515,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -2506,7 +2529,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="How Pack by CJVFX gets into Android/data and Android/obb when you pack or restore a game."
+                        android:text="How Pack reaches game folders."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -2581,7 +2604,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -2733,7 +2756,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -2747,7 +2770,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Some phones stop apps in the background to save battery. If a big pack stops when you leave the app, allow Pack by CJVFX to run without battery limits."
+                        android:text="Allow Pack to run without battery limits so jobs finish."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -2772,7 +2795,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -2786,7 +2809,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Pack by CJVFX has no cloud of its own and never uploads anything by itself. Save a copy through your own Google Drive (or any app you pick), or share a pack to another app. The upload happens in that app and needs internet there. Works offline — online just makes it better."
+                        android:text="Save or share through your own apps. Pack never uploads by itself."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -2830,23 +2853,9 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Help"
-                        android:textColor="?attr/appInk"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="New here? The simple guide explains packing, restoring, and which way in to pick (Shizuku, Root, or a folder you allow) in plain words. It also covers restore safety — the backup made before files are replaced — keeping a copy in your own Drive by sharing, and working offline."
-                        android:textColor="?attr/appInkSoft"
-                        android:textSize="14sp" />
 
                     <Button
                         android:id="@+id/btnHelpGuide"
@@ -2854,21 +2863,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/btn_primary"
-                        android:text="Read the simple guide"
+                        android:text="Help"
                         android:textAllCaps="false"
                         android:textColor="?attr/appAccentInk"
                         android:textSize="15sp" />
 
-                    <Button
-                        android:id="@+id/btnHelpWelcome"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/btn_soft"
-                        android:text="See the welcome guide again"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/appInk"
-                        android:textSize="15sp" />
                 </LinearLayout>
 
                 <!-- About -->
@@ -2879,7 +2878,7 @@
                     android:background="@drawable/card_bg"
                     android:elevation="2dp"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -2894,7 +2893,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Pack by CJVFX\nPack a game's files into one checked file, share it, and put the files back later — no need to download gigabytes again.\n\nSister app: Hatch by CJVFX opens ZIP files on phones with very little free space."
+                        android:text="Pack by CJVFX — sister app: Hatch by CJVFX."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="14sp" />
 
@@ -2936,7 +2935,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Works offline — online just makes it better. Packing, restoring and checking never need internet; only update checks and uploads in your own apps do."
+                        android:text="Works offline — online just makes it better."
                         android:textColor="?attr/appInkSoft"
                         android:textSize="13sp" />
 
@@ -3302,6 +3301,26 @@
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
+
+
+    <!-- Sticky primary action: mirrors the main button when it is
+         below the fold, so it is always one tap away. -->
+    <Button
+        android:id="@+id/btnStickyPrimary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="96dp"
+        android:background="@drawable/btn_primary"
+        android:elevation="10dp"
+        android:minHeight="54dp"
+        android:textAllCaps="false"
+        android:textColor="?attr/appAccentInk"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <!-- ================= FLOATING JOB BAR ================= -->
     <LinearLayout
