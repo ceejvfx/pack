@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The update announcement popup's body (see UpdateChecker):
      the what's-new text, then the download progress while
-     "Update now" runs. The dialog itself carries the title
-     (app name + new version) and the two buttons. -->
+     "Update now" runs. The CjDialog card carries the title
+     (app name + new version), the padding and the two
+     buttons. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingLeft="24dp"
-    android:paddingRight="24dp"
-    android:paddingTop="6dp">
+    android:orientation="vertical">
 
     <TextView
         android:id="@+id/tvPopupWhatsNewLabel"

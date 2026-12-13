@@ -17,9 +17,9 @@ mascot (the CJVFX mini mascot), two separate small apps so each stays light
 and you only install what you need.
 
 - Package: `com.cjd.ziijhaypack`
-- Version: 0.14
+- Version: 0.15
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- **APK size: 536,487 bytes (about 524 KB)** — plain Android
+- **APK size: 548,775 bytes (about 536 KB)** — plain Android
   framework APIs and one bundled font (Inter, open license — the
   closest open stand-in for Apple's SF Pro, which cannot legally
   be bundled in an Android app; see `LICENSE-Inter.txt`), plus
@@ -27,6 +27,18 @@ and you only install what you need.
   (dev.rikka.shizuku 13.1.5, MIT), which powers the Shizuku
   access mode below. Nothing else is bundled — no ads, no
   analytics, no trackers.
+
+## What's new in 0.15
+
+- **Modern dialogs everywhere.** Every pop-up — the welcome/help
+  guide, What's new, the crash card, the update announcement,
+  the shared-file chooser, the Start over and Clear history
+  confirmations, and Report a problem — is now Pack's own
+  rounded card (24dp corners, stacked pill buttons, dimmed and
+  blurred background) instead of the stock Android dialog.
+  Long text scrolls inside the card with the buttons pinned
+  below; Back or a tap outside closes it, and closing a card
+  never stops a running pack or restore.
 
 ## What's new in 0.14
 

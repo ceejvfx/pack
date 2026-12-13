@@ -2,7 +2,7 @@ package com.cjd.ziijhaypack;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -35,7 +35,6 @@ import android.util.TypedValue;
 import android.view.View;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
-import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -150,7 +149,7 @@ public class MainActivity extends Activity {
     private boolean progressOpen = false;
     // Dialogs currently up, oldest first, so Back dismisses the
     // top one instead of leaving the app.
-    private final List<AlertDialog> openDialogs = new ArrayList<>();
+    private final List<Dialog> openDialogs = new ArrayList<>();
     // Double-back-to-exit at the Pack tab root.
     private long exitArmedAt = 0;
     // Where Back returns from the game list / pack confirm:
@@ -282,7 +281,7 @@ public class MainActivity extends Activity {
     // most once per version (the card stays as the reminder), and
     // never over a running job — updatePopupDeferred remembers
     // that it is waiting for the job to finish, or the next open.
-    private AlertDialog updateDialog;
+    private Dialog updateDialog;
     private boolean updatePopupDeferred = false;
 
     // True between onStart and onStop: the popup only ever goes
@@ -397,12 +396,11 @@ public class MainActivity extends Activity {
         selectTab(TAB_RESTORE);
         final Uri shared = uri;
         String name = displayNameOf(shared);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(name)
-                .setMessage("What should Pack by CJVFX do with this file? "
-                        + "Works offline — nothing is uploaded.")
-                .setItems(new CharSequence[]{"Restore this pack", "Check this pack",
-                        "Extract this ZIP"}, (d, which) -> {
+        CjDialog.Shown shown = CjDialog.showList(this, name,
+                "What should Pack by CJVFX do with this file? "
+                        + "Works offline — nothing is uploaded.",
+                new String[]{"Restore this pack", "Check this pack",
+                        "Extract this ZIP"}, true, which -> {
                     Haptics.tick(findViewById(android.R.id.content));
                     if (which == 2) {
                         onZipPicked(shared);
@@ -410,13 +408,10 @@ public class MainActivity extends Activity {
                         restoreFlow = which == 1 ? FLOW_VERIFY : FLOW_RESTORE;
                         onPackPicked(shared);
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .create();
-        makeDismissible(dialog);
-        blurBehind(dialog);
-        trackDialog(dialog);
-        dialog.show();
+                },
+                new CjDialog.Button("Cancel",
+                        CjDialog.Style.SOFT, null));
+        trackDialog(shown.dialog);
     }
 
     // ------------------------------------------------------------------
@@ -424,14 +419,13 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
 
     private static final String WHATS_NEW_TEXT =
-            "Report a problem, right inside Pack: Settings "
-            + "\u2192 About \u2192 Report a problem. Write "
-            + "what happened, attach a screenshot if you like, "
-            + "and your own email app opens with the app and "
-            + "device details filled in \u2014 you review it "
-            + "and only you press Send. No account, no server. "
-            + "Offline is fine: drafts are saved on your "
-            + "phone.\n\n"
+            "Every pop-up in Pack is now a modern card: the "
+            + "guide, update announcements, confirmations and "
+            + "Report a problem all use the same rounded card "
+            + "with big, easy-to-tap buttons. Long text "
+            + "scrolls inside the card, and Back or a tap "
+            + "outside always closes it \u2014 a running pack "
+            + "or restore keeps going either way.\n\n"
             + "Works offline \u2014 online just makes it better.";
 
     private int currentVersionCode() {
@@ -467,22 +461,20 @@ public class MainActivity extends Activity {
     /** The simple guide: shown once on first open, dismissible,
      *  and reopenable from Settings and the Pack tab. */
     private void showGuide(boolean firstRun) {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(firstRun ? "Welcome to Pack by CJVFX"
-                        : "Help")
-                .setView(scrollableDialogBody(GuideLogic.HELP_TEXT))
-                .setPositiveButton("Pack a game", (d, w) -> {
+        CjDialog.Shown shown = CjDialog.show(this,
+                firstRun ? "Welcome to Pack by CJVFX" : "Help",
+                CjDialog.bodyText(this, GuideLogic.HELP_TEXT),
+                true, false,
+                new CjDialog.Button("Pack a game",
+                        CjDialog.Style.PRIMARY, () -> {
                     selectTab(TAB_PACK);
                     chooseGameSource();
-                })
-                .setNegativeButton(firstRun ? "Later" : "Got it", null)
-                .create();
-        dialog.setOnDismissListener(d ->
+                }),
+                new CjDialog.Button(firstRun ? "Later" : "Got it",
+                        CjDialog.Style.SOFT, null));
+        shown.dialog.setOnDismissListener(d ->
                 prefs.edit().putBoolean(KEY_GUIDE_SEEN, true).apply());
-        makeDismissible(dialog);
-        blurBehind(dialog);
-        trackDialog(dialog);
-        dialog.show();
+        trackDialog(shown.dialog);
     }
 
     private void showWhatsNew() {
@@ -492,36 +484,35 @@ public class MainActivity extends Activity {
                     .getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception ignored) {
         }
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("What's new in " + version)
-                .setView(scrollableDialogBody(WHATS_NEW_TEXT))
-                .setPositiveButton("Nice", null)
-                .create();
-        makeDismissible(dialog);
-        blurBehind(dialog);
-        trackDialog(dialog);
-        dialog.show();
+        CjDialog.Shown shown = CjDialog.show(this,
+                "What's new in " + version,
+                CjDialog.bodyText(this, WHATS_NEW_TEXT),
+                true, false,
+                new CjDialog.Button("Nice",
+                        CjDialog.Style.PRIMARY, null));
+        trackDialog(shown.dialog);
     }
 
     private boolean maybeShowCrashReport() {
         String report = CrashReport.pending(this);
         if (report == null) return false;
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Pack crashed last time")
-                .setView(scrollableDialogBody("Sorry about that. A crash report was saved on "
+        CjDialog.Shown shown = CjDialog.show(this,
+                "Pack crashed last time",
+                CjDialog.bodyText(this,
+                        "Sorry about that. A crash report was saved on "
                         + "this phone only. Copy it and send it to the "
-                        + "developer if you like — nothing is sent by itself."))
-                .setPositiveButton("Copy report", (d, w) -> copyCrashReport())
-                .setNeutralButton("Delete report", (d, w) -> {
+                        + "developer if you like — nothing is sent by itself."),
+                true, false,
+                new CjDialog.Button("Copy report",
+                        CjDialog.Style.PRIMARY, () -> copyCrashReport()),
+                new CjDialog.Button("Delete report",
+                        CjDialog.Style.DESTRUCTIVE, () -> {
                     CrashReport.clear(this);
                     refreshSettings();
-                })
-                .setNegativeButton("Later", null)
-                .create();
-        makeDismissible(dialog);
-        blurBehind(dialog);
-        trackDialog(dialog);
-        dialog.show();
+                }),
+                new CjDialog.Button("Later",
+                        CjDialog.Style.SOFT, null));
+        trackDialog(shown.dialog);
         return true;
     }
 
@@ -717,25 +708,25 @@ public class MainActivity extends Activity {
         String title = e.versionName != null && !e.versionName.trim().isEmpty()
                 ? "Pack by CJVFX v" + e.versionName
                 : "Pack by CJVFX update";
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(content)
-                .setPositiveButton("Update now", null)
-                .setNegativeButton("Later", null)
-                .create();
-        dialog.setOnDismissListener(d -> {
-            if (updateDialog == dialog) updateDialog = null;
+        // "Update now" keeps the popup open while the download
+        // runs inside it (keepOpen); "Later" just dismisses.
+        // The content caps its own what's-new scroll, so the
+        // progress and status below it stay pinned.
+        final CjDialog.Shown[] holder = new CjDialog.Shown[1];
+        CjDialog.Shown shown = CjDialog.show(this, title, content,
+                true, true,
+                new CjDialog.Button("Update now",
+                        CjDialog.Style.PRIMARY,
+                        () -> onPopupUpdateNow(e, holder[0], content))
+                        .keepOpen(),
+                new CjDialog.Button("Later",
+                        CjDialog.Style.SOFT, null));
+        holder[0] = shown;
+        shown.dialog.setOnDismissListener(d -> {
+            if (updateDialog == shown.dialog) updateDialog = null;
         });
-        makeDismissible(dialog);
-        blurBehind(dialog);
-        updateDialog = dialog;
-        trackDialog(dialog);
-        dialog.show();
-        // The positive button is wired by hand so "Update now"
-        // can keep the popup open while the download runs inside
-        // it; "Later" keeps the dialog's own dismiss.
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
-                v -> onPopupUpdateNow(e, dialog, content));
+        updateDialog = shown.dialog;
+        trackDialog(shown.dialog);
     }
 
     /**
@@ -747,24 +738,23 @@ public class MainActivity extends Activity {
      * can try again or tap Later; the card underneath keeps its
      * own copy of the progress, as before.
      */
-    private void onPopupUpdateNow(final UpdateChecker.Entry e, final AlertDialog dialog,
+    private void onPopupUpdateNow(final UpdateChecker.Entry e,
+                                  final CjDialog.Shown shown,
                                   final View content) {
         if (updateDownloading) return;
         if (e.downloadUrl == null || e.downloadUrl.trim().isEmpty()) {
             // No link of its own: the Hub is where updates live.
-            dialog.dismiss();
+            shown.dialog.dismiss();
             if (!UpdateChecker.openHub(this)) {
                 toast("Get the update from CJ Hub");
             }
             return;
         }
         updateDownloading = true;
-        final Button nowBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        final Button laterBtn = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-        nowBtn.setEnabled(false);
-        nowBtn.setText("Downloading…");
-        laterBtn.setEnabled(false);
-        dialog.setCancelable(false);
+        shown.setButtonEnabled(0, false);
+        shown.setButtonText(0, "Downloading…");
+        shown.setButtonEnabled(1, false);
+        shown.dialog.setCancelable(false);
         final ProgressBar bar = content.findViewById(R.id.pbPopupDownload);
         final TextView status = content.findViewById(R.id.tvPopupStatus);
         bar.setVisibility(View.VISIBLE);
@@ -793,15 +783,16 @@ public class MainActivity extends Activity {
                 bar.setVisibility(View.GONE);
                 status.setVisibility(View.VISIBLE);
                 status.setText(message);
-                nowBtn.setEnabled(true);
-                nowBtn.setText("Update now");
-                laterBtn.setEnabled(true);
-                makeDismissible(dialog);
+                shown.setButtonEnabled(0, true);
+                shown.setButtonText(0, "Update now");
+                shown.setButtonEnabled(1, true);
+                shown.dialog.setCancelable(true);
+                shown.dialog.setCanceledOnTouchOutside(true);
             }
 
             @Override
             public void onInstallLaunched() {
-                dialog.dismiss();
+                shown.dialog.dismiss();
                 finishUpdateDownload();
             }
         });
@@ -4167,20 +4158,19 @@ public class MainActivity extends Activity {
     }
 
     private void confirmDropJob() {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Start over?")
-                .setView(scrollableDialogBody("The saved progress for the stopped job will be thrown away."))
-                .setNegativeButton("Keep it", null)
-                .setPositiveButton("Start over", (d, w) -> {
+        CjDialog.Shown shown = CjDialog.show(this, "Start over?",
+                CjDialog.bodyText(this,
+                        "The saved progress for the stopped job will be thrown away."),
+                true, false,
+                new CjDialog.Button("Start over",
+                        CjDialog.Style.DESTRUCTIVE, () -> {
                     PackJobState.clearSaved(this);
                     PackJobState.clearBatchQueue(this);
                     refreshResumeCards();
-                })
-                .create();
-        makeDismissible(dialog);
-        blurBehind(dialog);
-        trackDialog(dialog);
-        dialog.show();
+                }),
+                new CjDialog.Button("Keep it",
+                        CjDialog.Style.SOFT, null));
+        trackDialog(shown.dialog);
     }
 
     // ------------------------------------------------------------------
@@ -4470,19 +4460,19 @@ public class MainActivity extends Activity {
         }
         UiAnim.pressable(findViewById(R.id.btnClearHistory));
         findViewById(R.id.btnClearHistory).setOnClickListener(v -> {
-            AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle("Clear history?")
-                    .setView(scrollableDialogBody("This only clears the list. Your pack files stay where they are."))
-                    .setNegativeButton("Keep", null)
-                    .setPositiveButton("Clear", (d, w) -> {
+            CjDialog.Shown shown = CjDialog.show(this,
+                    "Clear history?",
+                    CjDialog.bodyText(this,
+                            "This only clears the list. Your pack files stay where they are."),
+                    true, false,
+                    new CjDialog.Button("Clear",
+                            CjDialog.Style.DESTRUCTIVE, () -> {
                         HistoryStore.clear(this);
                         refreshHistory();
-                    })
-                    .create();
-            makeDismissible(dialog);
-            blurBehind(dialog);
-            trackDialog(dialog);
-            dialog.show();
+                    }),
+                    new CjDialog.Button("Keep",
+                            CjDialog.Style.SOFT, null));
+            trackDialog(shown.dialog);
         });
     }
 
@@ -4515,13 +4505,13 @@ public class MainActivity extends Activity {
      *  window normally takes Back first; this covers every
      *  route, including predictive back). Existing dismiss
      *  listeners are left alone. */
-    private void trackDialog(AlertDialog dialog) {
+    private void trackDialog(Dialog dialog) {
         openDialogs.add(dialog);
     }
 
-    private AlertDialog topOpenDialog() {
+    private Dialog topOpenDialog() {
         for (int i = openDialogs.size() - 1; i >= 0; i--) {
-            AlertDialog d = openDialogs.get(i);
+            Dialog d = openDialogs.get(i);
             if (d.isShowing()) return d;
             openDialogs.remove(i);
         }
@@ -4571,7 +4561,7 @@ public class MainActivity extends Activity {
     }
 
     private void handleBack() {
-        AlertDialog top = topOpenDialog();
+        Dialog top = topOpenDialog();
         if (top != null && top == updateDialog && updateDownloading) {
             // The update popup locks itself while downloading;
             // Back waits with it instead of dismissing it.
@@ -5602,19 +5592,6 @@ public class MainActivity extends Activity {
         };
     }
 
-    /** Long dialog text in a capped ScrollView; the dialog's
-     *  own title and buttons stay pinned and visible. */
-    private View scrollableDialogBody(CharSequence body) {
-        ScrollView scroll = cappedScrollView();
-        TextView text = new TextView(this);
-        text.setText(body);
-        text.setTextSize(15);
-        text.setTextColor(colorAttr(R.attr.appInkSoft));
-        text.setPadding(dp(24), dp(6), dp(24), dp(8));
-        scroll.addView(text);
-        return scroll;
-    }
-
     /** Update popup: only the what's-new text scrolls (capped);
      *  label, download progress and status stay pinned below
      *  it, and the dialog buttons stay on screen. */
@@ -5630,23 +5607,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
     }
-
-    /** Every dialog can be left the same ways: its button,
-     *  Back, or a tap outside. */
-    private void makeDismissible(AlertDialog dialog) {
-        dialog.setCancelable(true);
-        dialog.setCanceledOnTouchOutside(true);
-    }
-
-    private void blurBehind(AlertDialog dialog) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && dialog.getWindow() != null) {
-            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-            WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
-            lp.setBlurBehindRadius(60);
-            dialog.getWindow().setAttributes(lp);
-        }
-    }
-
 
     // Less scrolling (v0.11): a sticky copy of the main button
     // appears above the tab bar whenever the real main button is

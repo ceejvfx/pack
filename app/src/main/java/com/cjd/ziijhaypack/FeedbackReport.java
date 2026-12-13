@@ -1,7 +1,6 @@
 package com.cjd.ziijhaypack;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -91,8 +90,8 @@ public final class FeedbackReport {
         ScrollView scroll = new ScrollView(activity);
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(activity, 22);
-        box.setPadding(pad, dp(activity, 8), pad, dp(activity, 8));
+        // The CjDialog card supplies the side padding.
+        box.setPadding(0, 0, 0, dp(activity, 4));
         scroll.addView(box);
 
         box.addView(label(activity,
@@ -218,18 +217,15 @@ public final class FeedbackReport {
         clear.setOnClickListener(v -> clearSaved(activity));
         box.addView(clear, fullWidth(activity, 8));
 
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setView(scroll)
-                .setNegativeButton("Close", null)
-                .create();
-        dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnDismissListener(d -> {
+        CjDialog.Shown shown = CjDialog.show(activity, title,
+                scroll, false, false,
+                new CjDialog.Button("Close",
+                        CjDialog.Style.SOFT, null));
+        shown.dialog.setOnDismissListener(d -> {
             messageField = null;
             attachStatus = null;
             removeButton = null;
         });
-        dialog.show();
     }
 
     /** Call from the host activity's onActivityResult. True when

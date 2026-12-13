@@ -1,0 +1,263 @@
+## Engine proof (TestMain)
+### Pack
+-- phase: READ
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+-- phase: WRITE
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+Files packed   : 5 (deflated 4, stored 1)
+Original total : 5073289 bytes
+Packed entries : 2560187 bytes
+Archive file   : 2562187 bytes
+Saved          : 49%
+  OK   pack file exists and is not empty
+  OK   the pack is meaningfully smaller overall
+### Manifest
+  OK   manifest can be read back from the pack
+  OK   kind is obb
+  OK   package name recorded
+  OK   file count matches
+  OK   every manifest hash matches the original file
+  OK   main.obb (random bytes) was STORED, not squeezed
+  OK   data/text_big.txt (repetitive text) was DEFLATED
+  OK   zip entry main.obb really is STORED
+  OK   zip entry data/text_big.txt really is DEFLATED
+  OK   manifest entry is in the zip
+Zip entries    : 8
+### Verify
+-- phase: CHECK
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+  OK   verify passes ([])
+  OK   verify checked every file
+### Restore
+-- phase: RESTORE
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+  OK   restore reports success (0 failures)
+  OK   every file restored
+  OK   every restored file is SHA-256 identical to the original
+  OK   the empty folder survived the round trip
+### Restore when a file is already there
+  OK   setup: the file in place really differs from the pack's
+-- phase: RESTORE
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+  OK   replace: restore reports success
+  OK   replace: nothing is skipped
+  OK   replace: every file was restored
+  OK   replace: the differing file now matches the pack (SHA-256)
+-- phase: RESTORE
+[1/5] data/blob.bin
+[2/5] data/config.xml
+[3/5] data/text_big.txt
+[4/5] main.obb
+[5/5] readme.txt
+  OK   skip: restore still reports success
+  OK   skip: the skipped file is recorded by name [data/config.xml]
+  OK   skip: every other file was restored
+  OK   skip: the differing file is untouched
+  OK   ask: restore reports success
+  OK   ask: the listener was asked about exactly the 2 files in place [data/config.xml, readme.txt]
+  OK   ask: only the file answered 'skip' was skipped
+  OK   ask: the skipped file is untouched
+  OK   ask: the file answered 'replace' now matches the pack (SHA-256)
+
+TEST RESULT: PASS
+
+## Privileged access proof (PrivTestMain)
+### Root detection (fake su)
+  OK   detectRoot sees uid=0
+### Backend basics through the helper
+  OK   list finds the game folder in Android/obb
+  OK   exists sees main.obb
+  OK   size reports 300000 bytes
+  OK   streamed write made a 5 MB file
+  OK   streamed read matches the written bytes
+  OK   mkdirs made nested folders
+  OK   delete removed the file
+### Pack + restore a game through the helper
+  OK   analyze counted the 2 obb files
+  OK   pack verifies ([])
+  OK   restore reports success (0 failures)
+  OK   restored main.obb is SHA-256 identical
+  OK   restored patch (1).obb is SHA-256 identical (space in name)
+
+PRIV TEST RESULT: PASS
+
+## Extract + combined pack proof (ExtractTestMain)
+### Catalog: central directory vs streaming
+  OK   central directory lists 6 entries (5 files + 1 folder)
+  OK   streaming lists the same number of entries
+  OK   both catalogs agree on every name, size and CRC32
+  OK   catalog total matches the true uncompressed size
+  OK   catalog counts 5 files
+### Grouped list (ZipGroups)
+  OK   grouped list counts 5 files
+  OK   grouped list has 4 groups (3 folders + top level)
+  OK   top-level files group comes last
+  OK   biggest file is big/blob.bin
+  OK   search finds save.dat
+  OK   search finds both .obb files
+### Extract to a plain folder
+  OK   extract reports success (0 failures)
+  OK   5 files extracted
+  OK   every extracted file is SHA-256 identical
+  OK   empty folder was created
+### Extract again with everything already out (resume skip)
+  OK   all 5 files skipped as already out and checked
+### Extract onto files that are already there
+  OK   skip policy: nothing rewritten, all 5 recorded as skipped (5)
+  OK   replace policy: all 5 files written again
+  OK   replace policy: the tampered file matches the ZIP again (SHA-256)
+### Extract through the privileged backend (fake su)
+  OK   detectRoot sees uid=0
+  OK   privileged extract reports success
+  OK   every privileged-extracted file is SHA-256 identical
+### Damaged ZIP stops at the bad file
+  OK   marker found in the ZIP bytes
+  OK   extraction stopped early
+  OK   it stopped at b/bad.bin
+  OK   exactly one failure recorded
+  OK   the earlier file is in place and identical
+  OK   the bad file was not left behind
+  OK   the later file was never written
+### Pack obb + data into one pack, restore both halves
+  OK   manifest kind is "both"
+  OK   combined manifest counts 4 files
+  OK   combined pack verifies ([])
+  OK   combined restore reports success (0 failures)
+  OK   every restored file landed in its own half, SHA-256 identical
+### Pack OBB only, restore it on its own
+  OK   single-kind manifest kind is "obb"
+  OK   single-kind manifest counts only the 2 obb files
+  OK   single-kind pack verifies ([])
+  OK   single-kind restore reports success (0 failures)
+  OK   both obb files restored, SHA-256 identical
+  OK   no data half was created by the OBB-only pack
+
+EXTRACT TEST RESULT: PASS
+
+## Seven features proof (FeatureTestMain)
+version guard data: OK
+verify-only: OK
+backup before restore: OK
+split packs: OK
+batch queue: OK
+fast style: OK
+FEATURE PROOF: ALL 33 CHECKS PASSED
+
+## Audit regression proof (AuditTestMain)
+ok - crafted pack with ../ package name refused
+ok - duplicate manifest paths refused
+ok - restore names manifest file missing from archive
+ok - analyze refuses backslash file name instead of skipping it
+ok - symlink cycle refused
+ok - extract names catalog file missing from ZIP
+ok - split index with traversal part refused
+ok - well-formed split index accepted
+ok - deeply nested JSON refused cleanly
+ok - delete refuses to empty a folder
+AuditTestMain: 10 checks passed
+
+## 0.9 wave proof (WaveTestMain)
+  OK   title present
+  OK   version present
+  OK   stack present
+  OK   offline honesty line present
+  OK   missing fields become unknown
+  OK   report is trimmed to a sane size
+WaveTestMain: all checks passed
+
+## 0.10 guide proof (GuideTestMain)
+  OK   first open shows the guide
+  OK   guide wins over what's new
+  OK   new version shows what's new
+  OK   seen both shows nothing
+  OK   unknown version shows nothing
+  OK   known root is ready
+  OK   unchecked root asks first
+  OK   missing root asks first
+  OK   running Shizuku is ready
+  OK   stopped Shizuku asks first
+  OK   All Files Access is ready
+  OK   one allowed folder proceeds
+  OK   fresh grant choice asks first
+  OK   root label
+  OK   shizuku label
+  OK   grant label is plain
+  OK   unknown mode falls back to folder label
+  OK   search empty clears search
+  OK   error empty changes way in
+  OK   no games packs any folder
+  OK   no extract games chooses any folder
+  OK   clear label
+  OK   pack file label
+  OK   zip file label
+  OK   pack game label
+  OK   guide covers: Pack a game
+  OK   guide covers: Restore a pack
+  OK   guide covers: Shizuku
+  OK   guide covers: Root
+  OK   guide covers: Folder you allow
+  OK   guide covers: SAF
+  OK   guide covers: Restore safety
+  OK   guide covers: Back up the current files first
+  OK   guide covers: Replace all
+  OK   guide covers: Skip all
+  OK   guide covers: Ask me
+  OK   guide covers: Google Drive
+  OK   guide covers: Share a pack
+  OK   guide covers: Works offline
+  OK   guide covers: never uploads
+  OK   today reads as Today
+  OK   yesterday reads as Yesterday
+  OK   sizes stay friendly
+GuideTestMain: all checks passed
+## Back button matrix (BackNavTestMain)
+ok - dialog over progress dismisses
+ok - tutorial hides before tab change
+ok - running job minimizes, never cancels
+ok - result closes like the Close button
+ok - idle progress minimizes
+ok - browser folder goes up
+ok - browser root closes to its flow
+ok - permission card closes
+ok - grant step goes back
+ok - access step goes back
+ok - game search cancels first
+ok - batch selection cancels next
+ok - game list returns to pack root
+ok - scope returns to game list
+ok - confirm returns to source choice
+ok - extract game search cancels first
+ok - expanded extract game collapses
+ok - extract destination returns to extract card
+ok - inside search cancels first
+ok - inside folders collapse
+ok - extract returns to its pick screen
+ok - extract pick returns to restore root
+ok - restore confirm returns to restore root
+ok - verify confirm returns to restore root
+ok - restore root goes to pack tab
+ok - history tab goes to pack tab
+ok - settings tab goes to pack tab
+ok - root first back only warns
+ok - root second back exits
+BackNav: 29 checks passed
